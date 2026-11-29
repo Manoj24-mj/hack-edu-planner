@@ -12,13 +12,14 @@
 
 ---
 
-## Deployment & Demo Links (Fill After Hosting Setup)
+## Demonstration Video
 
-| Resource | Status / Action Needed |
-| --- | --- |
-| **Live Production URL** | `[Add your deployed Render URL here — see docs/DEPLOYMENT.md]` |
-| **Demo Video Walkthrough** | `[Add walkthrough link here — verified UI screenshots included below]` |
-| **Built-in Interactive Demo** | Click **Open Live Demo Workspace → Launch Demo** on `/` or `/app/dashboard` (`POST /api/auth/demo-login`) |
+- **Watch Full Walkthrough (Google Drive):** [PATHORA AI — Demonstration Video](https://drive.google.com/file/d/10FSH6Fwxn0_fkWiLVBjnPJ8TzvOP04wU/view?usp=sharing)
+
+## Live Deployment
+
+- **Live Application URL:** `[Add your deployed Render URL here — see docs/DEPLOYMENT.md]`
+- **Built-in Interactive Demo (No Sign-Up Required):** Click **Open Live Demo Workspace → Launch Demo** on `/` or `/app/dashboard` (`POST /api/auth/demo-login`)
 
 ---
 
