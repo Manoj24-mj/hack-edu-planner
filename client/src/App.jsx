@@ -197,11 +197,20 @@ export default function App() {
         navigatePath(e.detail.path, e.detail.anchorId || null);
       }
     };
+    const onUnauthorized = () => {
+      setUser(null);
+      setProfile(null);
+      setOnboardingModalOpen(false);
+      setToastMessage('Your session expired. Please sign in again.');
+      setTimeout(() => setToastMessage(null), 3500);
+    };
     window.addEventListener('popstate', onPopState);
     window.addEventListener('pathora:navigate', onCustomNav);
+    window.addEventListener('pathora:unauthorized', onUnauthorized);
     return () => {
       window.removeEventListener('popstate', onPopState);
       window.removeEventListener('pathora:navigate', onCustomNav);
+      window.removeEventListener('pathora:unauthorized', onUnauthorized);
     };
   }, [navigatePath]);
 
@@ -561,7 +570,12 @@ export default function App() {
                   onProfileUpdated={(p) => setProfile(p)}
                 />
               )}
-              {currentTab === 'roadmap' && <RoadmapPage />}
+              {currentTab === 'roadmap' && (
+                <RoadmapPage
+                  onNavigate={handleNavigate}
+                  onProfileUpdated={(p) => setProfile(p)}
+                />
+              )}
               {currentTab === 'mission' && <MissionsPage onNavigate={handleNavigate} />}
               {currentTab === 'projects' && <ProjectsPage />}
               {currentTab === 'progress' && <ProgressPage onNavigate={handleNavigate} />}

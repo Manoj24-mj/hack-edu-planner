@@ -41,6 +41,7 @@ const POPULAR_SKILLS = [
 export default function OnboardingModal({ isOpen, onClose, onCompleted, existingProfile, user }) {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   const [name, setName] = useState(user?.name || '');
   const [education, setEducation] = useState(existingProfile?.education || 'Undergraduate');
@@ -66,6 +67,7 @@ export default function OnboardingModal({ isOpen, onClose, onCompleted, existing
   useEffect(() => {
     if (isOpen) {
       setStep(1);
+      setSubmitError('');
       setName(user?.name || '');
       if (existingProfile) {
         setEducation(existingProfile.education || 'Undergraduate');
@@ -109,6 +111,7 @@ export default function OnboardingModal({ isOpen, onClose, onCompleted, existing
   };
 
   const handleSubmit = async () => {
+    setSubmitError('');
     setLoading(true);
     try {
       const isUnsure = targetCareer === "I'm not sure yet";
@@ -143,7 +146,7 @@ export default function OnboardingModal({ isOpen, onClose, onCompleted, existing
       onCompleted(res.profile, res.user, isUnsure);
       onClose();
     } catch (err) {
-      console.error('Error submitting onboarding:', err);
+      setSubmitError(err.message || 'Could not save onboarding profile. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -535,6 +538,13 @@ export default function OnboardingModal({ isOpen, onClose, onCompleted, existing
             </div>
           )}
         </div>
+
+        {/* Error Banner */}
+        {submitError && (
+          <div className="mx-6 mb-2 px-3.5 py-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+            {submitError}
+          </div>
+        )}
 
         {/* Footer */}
         <div className="px-6 py-4 border-t border-stone-200 bg-[#FAF9F6] flex items-center justify-between">

@@ -18,12 +18,14 @@ export default function ProjectsPage() {
   const [savedProjects, setSavedProjects] = useState([]);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [expandedPlanId, setExpandedPlanId] = useState(null);
   const [savingId, setSavingId] = useState(null);
 
   const loadData = async () => {
     try {
       setLoading(true);
+      setError('');
       const [recsRes, savedRes, profRes] = await Promise.all([
         api.getProjectRecommendations(),
         api.getSavedProjects(),
@@ -34,7 +36,7 @@ export default function ProjectsPage() {
       if (savedRes?.projects) setSavedProjects(savedRes.projects);
       if (profRes?.profile) setProfile(profRes.profile);
     } catch (err) {
-      console.error('Error fetching projects:', err);
+      setError(err.message || 'Failed to load project blueprints.');
     } finally {
       setLoading(false);
     }
@@ -46,6 +48,7 @@ export default function ProjectsPage() {
 
   const handleSaveProject = async (project) => {
     setSavingId(project.id);
+    setError('');
     try {
       await api.saveProject(project);
       const [savedRes, recsRes] = await Promise.all([
@@ -54,6 +57,8 @@ export default function ProjectsPage() {
       ]);
       if (savedRes?.projects) setSavedProjects(savedRes.projects);
       if (recsRes?.projects) setRecommendedProjects(recsRes.projects);
+    } catch (err) {
+      setError(err.message || 'Could not save project to portfolio plan.');
     } finally {
       setSavingId(null);
     }
@@ -61,16 +66,18 @@ export default function ProjectsPage() {
 
   const handleUpdateStatus = async (projectId, newStatus) => {
     try {
+      setError('');
       await api.updateProjectStatus(projectId, newStatus);
       const res = await api.getSavedProjects();
       if (res?.projects) setSavedProjects(res.projects);
     } catch (err) {
-      console.error('Error updating status:', err);
+      setError(err.message || 'Could not update project status.');
     }
   };
 
   const handleRemoveProject = async (projectId) => {
     try {
+      setError('');
       await api.removeSavedProject(projectId);
       const [savedRes, recsRes] = await Promise.all([
         api.getSavedProjects(),
@@ -79,7 +86,7 @@ export default function ProjectsPage() {
       if (savedRes?.projects) setSavedProjects(savedRes.projects);
       if (recsRes?.projects) setRecommendedProjects(recsRes.projects);
     } catch (err) {
-      console.error('Error removing project:', err);
+      setError(err.message || 'Could not remove saved project.');
     }
   };
 
@@ -143,6 +150,13 @@ export default function ProjectsPage() {
           </button>
         </div>
       </div>
+
+      {/* Error Banner */}
+      {error && (
+        <div role="alert" className="px-4 py-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+          {error}
+        </div>
+      )}
 
       {/* Recommendations Filter Bar */}
       {activeTab === 'recommendations' && (

@@ -27,11 +27,13 @@ export default function SkillGapPage({ onNavigate, onProfileUpdated }) {
   const [profile, setProfile] = useState(null);
   const [gapData, setGapData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [updatingGoal, setUpdatingGoal] = useState(false);
 
   const loadData = async (careerOverride) => {
     try {
+      setError('');
       if (!gapData) setLoading(true);
       else setIsAnalyzing(true);
 
@@ -49,7 +51,7 @@ export default function SkillGapPage({ onNavigate, onProfileUpdated }) {
       const gapRes = await api.getSkillGap(effectiveCareer, prof.skills || []);
       if (gapRes) setGapData(gapRes);
     } catch (err) {
-      console.error('Error analyzing skill gap:', err);
+      setError(err.message || 'Failed to run skill gap analysis.');
     } finally {
       setLoading(false);
       setIsAnalyzing(false);
@@ -67,6 +69,7 @@ export default function SkillGapPage({ onNavigate, onProfileUpdated }) {
 
   const handleLockTargetAndRoadmap = async () => {
     setUpdatingGoal(true);
+    setError('');
     try {
       const res = await api.selectTargetCareer(targetCareer);
       await api.generateRoadmap({
@@ -77,6 +80,8 @@ export default function SkillGapPage({ onNavigate, onProfileUpdated }) {
       });
       if (onProfileUpdated && res?.profile) onProfileUpdated(res.profile);
       onNavigate('roadmap');
+    } catch (err) {
+      setError(err.message || 'Unable to update target career and roadmap.');
     } finally {
       setUpdatingGoal(false);
     }
@@ -145,6 +150,13 @@ export default function SkillGapPage({ onNavigate, onProfileUpdated }) {
           )}
         </div>
       </div>
+
+      {/* Error Banner */}
+      {error && (
+        <div role="alert" className="px-4 py-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+          {error}
+        </div>
+      )}
 
       {/* VISUAL BENCHMARK COMPARISON CHART + READINESS SUMMARY */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -228,9 +240,14 @@ export default function SkillGapPage({ onNavigate, onProfileUpdated }) {
         {/* Right: Readiness Scorecard (4 cols) */}
         <section className="lg:col-span-4 bg-white rounded-xl border border-stone-200 p-6 flex flex-col justify-between space-y-5">
           <div className="space-y-3">
-            <span className="text-[11px] font-mono uppercase tracking-widest text-stone-500">
-              Readiness Assessment
-            </span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-mono uppercase tracking-widest text-stone-500">
+                Readiness Assessment
+              </span>
+              <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-[#FAF9F6] border border-stone-200 text-stone-500">
+                {gapData?.isDemoMode === false ? 'Gemini Live' : 'Demo Rubric'}
+              </span>
+            </div>
             <div className="text-4xl font-bold text-slate-900 tabular-nums">{readinessScore}%</div>
             <p className="text-xs text-stone-600 leading-relaxed">{gapData?.summary}</p>
 

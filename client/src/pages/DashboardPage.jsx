@@ -56,41 +56,49 @@ export default function DashboardPage({ user, onNavigate, onOpenOnboarding, refr
   const [recommendedProjects, setRecommendedProjects] = useState([]);
   const [progressSummary, setProgressSummary] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [regeneratingMission, setRegeneratingMission] = useState(false);
 
   const loadDashboard = async () => {
     try {
       setLoading(true);
-      const [profRes, msnRes, rdmpRes, prgRes, projRes] = await Promise.allSettled([
-        api.getProfile(),
+      setError('');
+      const prof = await api.getProfile();
+      setProfileData(prof);
+
+      const p = prof?.profile;
+      const completedOnboarding = Boolean(p && (p.targetCareer || p.isCareerUnsure));
+      if (!completedOnboarding) {
+        setMission(null);
+        setRoadmap(null);
+        setSkillGap(null);
+        setProgressSummary(null);
+        setRecommendedProjects([]);
+        return;
+      }
+
+      const [msnRes, rdmpRes, prgRes, projRes] = await Promise.allSettled([
         api.getTodayMission(),
         api.getRoadmap(),
         api.getProgressSummary(),
         api.getProjectRecommendations()
       ]);
 
-      const prof = profRes.status === 'fulfilled' ? profRes.value : null;
-      setProfileData(prof);
+      setMission(msnRes.status === 'fulfilled' && msnRes.value?.mission ? msnRes.value.mission : null);
+      setRoadmap(rdmpRes.status === 'fulfilled' && rdmpRes.value?.roadmap ? rdmpRes.value.roadmap : null);
+      setProgressSummary(prgRes.status === 'fulfilled' && prgRes.value ? prgRes.value : null);
+      setRecommendedProjects(
+        projRes.status === 'fulfilled' && projRes.value?.projects ? projRes.value.projects.slice(0, 2) : []
+      );
 
-      if (msnRes.status === 'fulfilled' && msnRes.value?.mission) {
-        setMission(msnRes.value.mission);
-      }
-      if (rdmpRes.status === 'fulfilled' && rdmpRes.value?.roadmap) {
-        setRoadmap(rdmpRes.value.roadmap);
-      }
-      if (prgRes.status === 'fulfilled' && prgRes.value) {
-        setProgressSummary(prgRes.value);
-      }
-      if (projRes.status === 'fulfilled' && projRes.value?.projects) {
-        setRecommendedProjects(projRes.value.projects.slice(0, 2));
-      }
-
-      if (prof?.profile?.targetCareer && !prof.profile.isCareerUnsure) {
-        const gapRes = await api.getSkillGap(prof.profile.targetCareer, prof.profile.skills || []);
-        if (gapRes) setSkillGap(gapRes);
+      if (p?.targetCareer && !p.isCareerUnsure && p.targetCareer !== "I'm not sure yet") {
+        const gapRes = await api.getSkillGap(p.targetCareer, p.skills || []);
+        setSkillGap(gapRes || null);
+      } else {
+        setSkillGap(null);
       }
     } catch (err) {
-      console.error('Error loading dashboard:', err);
+      setError(err.message || 'Unable to load dashboard workspace. Please retry.');
     } finally {
       setLoading(false);
     }
@@ -102,6 +110,7 @@ export default function DashboardPage({ user, onNavigate, onOpenOnboarding, refr
 
   const handleToggleMissionTask = async (taskId) => {
     try {
+      setError('');
       const res = await api.toggleMissionTask(taskId);
       if (res?.mission) {
         setMission(res.mission);
@@ -109,12 +118,13 @@ export default function DashboardPage({ user, onNavigate, onOpenOnboarding, refr
         setProgressSummary(prg);
       }
     } catch (err) {
-      console.error('Failed to toggle mission task:', err);
+      setError(err.message || 'Failed to update mission task.');
     }
   };
 
   const handleToggleRoadmapTask = async (taskId) => {
     try {
+      setError('');
       const res = await api.toggleRoadmapTask(taskId);
       if (res?.roadmap) {
         setRoadmap(res.roadmap);
@@ -122,15 +132,18 @@ export default function DashboardPage({ user, onNavigate, onOpenOnboarding, refr
         setProgressSummary(prg);
       }
     } catch (err) {
-      console.error('Failed to toggle roadmap task:', err);
+      setError(err.message || 'Failed to update roadmap task.');
     }
   };
 
   const handleRegenerateMission = async () => {
     setRegeneratingMission(true);
+    setError('');
     try {
       const res = await api.generateTodayMission(profileData?.profile?.dailyHours || 2);
       if (res?.mission) setMission(res.mission);
+    } catch (err) {
+      setError(err.message || 'Unable to regenerate daily mission right now.');
     } finally {
       setRegeneratingMission(false);
     }
@@ -250,6 +263,16 @@ export default function DashboardPage({ user, onNavigate, onOpenOnboarding, refr
           </button>
         </div>
       </div>
+
+      {/* Inline Error Feedback Banner */}
+      {error && (
+        <div role="alert" className="px-4 py-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between gap-2">
+          <span>{error}</span>
+          <button type="button" onClick={loadDashboard} className="font-semibold underline shrink-0">
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Career Discovery Prompt Banner if User Selected "I'm not sure yet" */}
       {isUnsure && (

@@ -257,21 +257,23 @@ export const FileStore = {
       }
     }
 
-    if (toggledTask) {
-      computeRoadmapStats(roadmap);
-      roadmap.updatedAt = new Date().toISOString();
-      writeDb(db);
+    if (!toggledTask) {
+      return null;
+    }
 
-      if (toggledTask.completed) {
-        this.logActivity(userId, {
-          refId: `rdmp_${taskId}`,
-          type: 'roadmap_task',
-          title: `Completed roadmap task: ${toggledTask.title}`,
-          minutes: toggledTask.estimatedMinutes || 45
-        });
-      } else {
-        this.removeActivityByRef(userId, `rdmp_${taskId}`);
-      }
+    computeRoadmapStats(roadmap);
+    roadmap.updatedAt = new Date().toISOString();
+    writeDb(db);
+
+    if (toggledTask.completed) {
+      this.logActivity(userId, {
+        refId: `rdmp_${taskId}`,
+        type: 'roadmap_task',
+        title: `Completed roadmap task: ${toggledTask.title}`,
+        minutes: toggledTask.estimatedMinutes || 45
+      });
+    } else {
+      this.removeActivityByRef(userId, `rdmp_${taskId}`);
     }
     return roadmap;
   },
@@ -326,23 +328,25 @@ export const FileStore = {
         toggled = task;
       }
     }
+    if (!toggled) {
+      return null;
+    }
+
     mission.completedCount = (mission.tasks || []).filter((t) => t.completed).length;
     mission.allCompleted = (mission.tasks || []).length > 0 && mission.completedCount === (mission.tasks || []).length;
     mission.updatedAt = new Date().toISOString();
     writeDb(db);
 
-    if (toggled) {
-      const refId = `msn_${today}_${taskId}`;
-      if (toggled.completed) {
-        this.logActivity(userId, {
-          refId,
-          type: 'mission_task',
-          title: `Completed daily mission: ${toggled.task}`,
-          minutes: toggled.estimatedDuration || 30
-        });
-      } else {
-        this.removeActivityByRef(userId, refId);
-      }
+    const refId = `msn_${today}_${taskId}`;
+    if (toggled.completed) {
+      this.logActivity(userId, {
+        refId,
+        type: 'mission_task',
+        title: `Completed daily mission: ${toggled.task}`,
+        minutes: toggled.estimatedDuration || 30
+      });
+    } else {
+      this.removeActivityByRef(userId, refId);
     }
     return mission;
   },
@@ -385,6 +389,7 @@ export const FileStore = {
       project.updatedAt = new Date().toISOString();
       writeDb(db);
 
+      this.removeActivityByRef(userId, `proj_done_${project.id}`);
       if (status === 'Completed') {
         this.logActivity(userId, {
           refId: `proj_done_${project.id}`,

@@ -10,10 +10,11 @@ import {
 import { api } from '../api.js';
 import AiDisclaimerNote from '../components/AiDisclaimerNote.jsx';
 
-export default function RoadmapPage() {
+export default function RoadmapPage({ onNavigate, onProfileUpdated }) {
   const [roadmap, setRoadmap] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [regenerating, setRegenerating] = useState(false);
   const [showAdjustModal, setShowAdjustModal] = useState(false);
   const [weeklyHours, setWeeklyHours] = useState(12);
@@ -23,13 +24,14 @@ export default function RoadmapPage() {
   const loadRoadmap = async () => {
     try {
       setLoading(true);
+      setError('');
       const [rdmpRes, profRes] = await Promise.all([
         api.getRoadmap(),
         api.getProfile()
       ]);
 
+      setRoadmap(rdmpRes?.roadmap || null);
       if (rdmpRes?.roadmap) {
-        setRoadmap(rdmpRes.roadmap);
         setExpandedPhases({ 1: true });
       }
       if (profRes?.profile) {
@@ -38,7 +40,7 @@ export default function RoadmapPage() {
         setTimeline(profRes.profile.targetTimeline || '3 months');
       }
     } catch (err) {
-      console.error('Error fetching roadmap:', err);
+      setError(err.message || 'Failed to load roadmap data.');
     } finally {
       setLoading(false);
     }
@@ -50,36 +52,49 @@ export default function RoadmapPage() {
 
   const handleToggleTask = async (taskId) => {
     try {
+      setError('');
       const res = await api.toggleRoadmapTask(taskId);
       if (res?.roadmap) {
         setRoadmap(res.roadmap);
       }
     } catch (err) {
-      console.error('Failed to toggle task:', err);
+      setError(err.message || 'Failed to update task completion.');
     }
   };
 
   const handleRegenerateRoadmap = async (customHours, customTimeline) => {
     setRegenerating(true);
+    setError('');
     try {
+      const nextHours = customHours || weeklyHours;
+      const nextTimeline = customTimeline || timeline;
       const effectiveCareer =
-        profile?.targetCareer && profile.targetCareer !== "I'm not sure yet"
+        profile?.targetCareer && !profile?.isCareerUnsure && profile.targetCareer !== "I'm not sure yet"
           ? profile.targetCareer
           : 'Full Stack Developer';
 
       const res = await api.generateRoadmap({
         targetCareer: effectiveCareer,
-        weeklyHours: customHours || weeklyHours,
-        desiredTimeline: customTimeline || timeline,
+        weeklyHours: nextHours,
+        desiredTimeline: nextTimeline,
         experienceLevel: profile?.experienceLevel || 'Beginner'
       });
       if (res?.roadmap) {
         setRoadmap(res.roadmap);
         setExpandedPhases({ 1: true });
         setShowAdjustModal(false);
+        const nextProfile = {
+          ...(profile || {}),
+          weeklyHours: nextHours,
+          targetTimeline: nextTimeline,
+          targetCareer: effectiveCareer,
+          isCareerUnsure: false
+        };
+        setProfile(nextProfile);
+        if (onProfileUpdated) onProfileUpdated(nextProfile);
       }
     } catch (err) {
-      console.error('Failed to regenerate roadmap:', err);
+      setError(err.message || 'Failed to regenerate roadmap.');
     } finally {
       setRegenerating(false);
     }
@@ -102,12 +117,60 @@ export default function RoadmapPage() {
     );
   }
 
+  const isCareerUnset = Boolean(profile?.isCareerUnsure || !profile?.targetCareer || profile?.targetCareer === "I'm not sure yet");
   const progressPercent = roadmap?.progressPercent || 0;
   const completedCount = roadmap?.completedTasksCount || 0;
   const totalCount = roadmap?.totalTasksCount || 0;
 
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto space-y-6">
+      {error && (
+        <div role="alert" className="px-4 py-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between gap-2">
+          <span>{error}</span>
+          <button type="button" onClick={loadRoadmap} className="font-semibold underline shrink-0">
+            Retry
+          </button>
+        </div>
+      )}
+
+      {!roadmap ? (
+        <div className="bg-white border border-stone-200 rounded-xl p-8 sm:p-10 text-center space-y-4">
+          <div className="w-11 h-11 rounded-lg bg-[#F2F0EB] border border-stone-200 text-blue-600 flex items-center justify-center mx-auto">
+            <Map className="w-5 h-5" />
+          </div>
+          <div className="space-y-1.5 max-w-md mx-auto">
+            <h1 className="text-xl font-bold text-slate-900">
+              {isCareerUnset ? 'Choose a Target Career First' : 'Build Your Personalized Roadmap'}
+            </h1>
+            <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+              {isCareerUnset
+                ? 'You selected "I’m not sure yet" during onboarding. Review your tailored career recommendations and lock in a target path to generate your weekly curriculum.'
+                : `Generate a structured weekly roadmap calibrated to your ${weeklyHours}h/week pace for ${profile.targetCareer}.`}
+            </p>
+          </div>
+          <div className="pt-1 flex justify-center gap-3">
+            {isCareerUnset && onNavigate ? (
+              <button
+                type="button"
+                onClick={() => onNavigate('discovery')}
+                className="px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors"
+              >
+                Open Career Discovery
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleRegenerateRoadmap()}
+                disabled={regenerating}
+                className="px-4 py-2.5 rounded-lg bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition-colors disabled:opacity-50"
+              >
+                {regenerating ? 'Generating...' : 'Generate Roadmap Now'}
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+      <>
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between pb-5 border-b border-stone-200 gap-4">
         <div>
@@ -397,6 +460,8 @@ export default function RoadmapPage() {
             </div>
           </div>
         </div>
+      )}
+      </>
       )}
       <AiDisclaimerNote contextLabel="Personalized roadmap steps and timelines" />
     </div>

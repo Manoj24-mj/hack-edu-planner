@@ -189,21 +189,23 @@ export const Storage = {
       }
     }
 
-    if (toggledTask) {
-      computeRoadmapStats(roadmap);
-      roadmap.updatedAt = new Date().toISOString();
-      await db.collection('roadmaps').replaceOne({ userId }, roadmap);
+    if (!toggledTask) {
+      return null;
+    }
 
-      if (toggledTask.completed) {
-        await this.logActivity(userId, {
-          refId: `rdmp_${taskId}`,
-          type: 'roadmap_task',
-          title: `Completed roadmap task: ${toggledTask.title}`,
-          minutes: toggledTask.estimatedMinutes || 45
-        });
-      } else {
-        await this.removeActivityByRef(userId, `rdmp_${taskId}`);
-      }
+    computeRoadmapStats(roadmap);
+    roadmap.updatedAt = new Date().toISOString();
+    await db.collection('roadmaps').replaceOne({ userId }, roadmap);
+
+    if (toggledTask.completed) {
+      await this.logActivity(userId, {
+        refId: `rdmp_${taskId}`,
+        type: 'roadmap_task',
+        title: `Completed roadmap task: ${toggledTask.title}`,
+        minutes: toggledTask.estimatedMinutes || 45
+      });
+    } else {
+      await this.removeActivityByRef(userId, `rdmp_${taskId}`);
     }
     return roadmap;
   },
@@ -255,23 +257,25 @@ export const Storage = {
         toggled = task;
       }
     }
+    if (!toggled) {
+      return null;
+    }
+
     mission.completedCount = (mission.tasks || []).filter((t) => t.completed).length;
     mission.allCompleted = (mission.tasks || []).length > 0 && mission.completedCount === (mission.tasks || []).length;
     mission.updatedAt = new Date().toISOString();
     await db.collection('missions').replaceOne({ userId, missionDate: today }, mission);
 
-    if (toggled) {
-      const refId = `msn_${today}_${taskId}`;
-      if (toggled.completed) {
-        await this.logActivity(userId, {
-          refId,
-          type: 'mission_task',
-          title: `Completed daily mission: ${toggled.task}`,
-          minutes: toggled.estimatedDuration || 30
-        });
-      } else {
-        await this.removeActivityByRef(userId, refId);
-      }
+    const refId = `msn_${today}_${taskId}`;
+    if (toggled.completed) {
+      await this.logActivity(userId, {
+        refId,
+        type: 'mission_task',
+        title: `Completed daily mission: ${toggled.task}`,
+        minutes: toggled.estimatedDuration || 30
+      });
+    } else {
+      await this.removeActivityByRef(userId, refId);
     }
     return mission;
   },
@@ -315,6 +319,7 @@ export const Storage = {
       { userId, id: projectId },
       { $set: { status, updatedAt: new Date().toISOString() } }
     );
+    await this.removeActivityByRef(userId, `proj_done_${project.id}`);
     if (status === 'Completed') {
       await this.logActivity(userId, {
         refId: `proj_done_${project.id}`,

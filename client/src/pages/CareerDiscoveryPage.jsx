@@ -13,6 +13,7 @@ export default function CareerDiscoveryPage({ onNavigate, onProfileUpdated }) {
   const [recommendations, setRecommendations] = useState([]);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [isDemoMode, setIsDemoMode] = useState(true);
   const [selectedForCompare, setSelectedForCompare] = useState([]);
   const [showComparePanel, setShowComparePanel] = useState(false);
@@ -22,6 +23,7 @@ export default function CareerDiscoveryPage({ onNavigate, onProfileUpdated }) {
     const fetchRecs = async () => {
       try {
         setLoading(true);
+        setError('');
         const [recsRes, profRes] = await Promise.all([
           api.getCareerRecommendations(),
           api.getProfile()
@@ -34,7 +36,7 @@ export default function CareerDiscoveryPage({ onNavigate, onProfileUpdated }) {
           setProfile(profRes.profile);
         }
       } catch (err) {
-        console.error('Error loading career recommendations:', err);
+        setError(err.message || 'Failed to load career recommendations.');
       } finally {
         setLoading(false);
       }
@@ -44,6 +46,7 @@ export default function CareerDiscoveryPage({ onNavigate, onProfileUpdated }) {
 
   const handleSelectTarget = async (careerTitle) => {
     setSettingCareer(careerTitle);
+    setError('');
     try {
       const res = await api.selectTargetCareer(careerTitle);
       await api.generateRoadmap({
@@ -55,7 +58,7 @@ export default function CareerDiscoveryPage({ onNavigate, onProfileUpdated }) {
       if (onProfileUpdated && res?.profile) onProfileUpdated(res.profile);
       onNavigate('skill-gap');
     } catch (err) {
-      console.error('Failed to select target career:', err);
+      setError(err.message || 'Unable to set target career. Please try again.');
     } finally {
       setSettingCareer(null);
     }
@@ -126,6 +129,13 @@ export default function CareerDiscoveryPage({ onNavigate, onProfileUpdated }) {
           </div>
         )}
       </div>
+
+      {/* Error Banner */}
+      {error && (
+        <div role="alert" className="px-4 py-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+          {error}
+        </div>
+      )}
 
       {/* Transparent Scoring Basis Strip */}
       <div className="px-4 py-3 rounded-lg bg-[#F2F0EB] border border-stone-200 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-700">

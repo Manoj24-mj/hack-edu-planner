@@ -12,12 +12,14 @@ export default function ProgressPage({ onNavigate }) {
   const [summary, setSummary] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [hoveredDay, setHoveredDay] = useState(null);
 
   useEffect(() => {
     const loadProgress = async () => {
       try {
         setLoading(true);
+        setError('');
         const [sumRes, profRes] = await Promise.all([
           api.getProgressSummary(),
           api.getProfile()
@@ -25,7 +27,7 @@ export default function ProgressPage({ onNavigate }) {
         if (sumRes) setSummary(sumRes);
         if (profRes?.profile) setProfile(profRes.profile);
       } catch (err) {
-        console.error('Error loading progress:', err);
+        setError(err.message || 'Failed to load verified progress telemetry.');
       } finally {
         setLoading(false);
       }
@@ -86,6 +88,13 @@ export default function ProgressPage({ onNavigate }) {
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      {/* Error Banner */}
+      {error && (
+        <div role="alert" className="px-4 py-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+          {error}
+        </div>
+      )}
 
       {/* 4 Honest Metrics Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

@@ -187,6 +187,12 @@ describe('PATHORA AI Backend API & Security Suite', () => {
     assert.equal(toggleRes.status, 200);
     assert.equal(toggleRes.json.completedTasksCount, 1);
 
+    const bogusRoadmapTask = await api('/api/roadmap/task/does_not_exist_99/toggle', {
+      method: 'POST',
+      token: tokenA
+    });
+    assert.equal(bogusRoadmapTask.status, 404);
+
     // Daily mission & toggle
     const missionRes = await api('/api/mission/today', { token: tokenA });
     assert.equal(missionRes.status, 200);
@@ -197,6 +203,12 @@ describe('PATHORA AI Backend API & Security Suite', () => {
     });
     assert.equal(toggleMission.status, 200);
     assert.equal(toggleMission.json.mission.completedCount, 1);
+
+    const bogusMissionTask = await api('/api/mission/task/does_not_exist_99/toggle', {
+      method: 'POST',
+      token: tokenA
+    });
+    assert.equal(bogusMissionTask.status, 404);
 
     // Saved project validation & CRUD
     const badProj = await api('/api/projects/save', {
@@ -232,6 +244,23 @@ describe('PATHORA AI Backend API & Security Suite', () => {
     });
     assert.equal(goodStatus.status, 200);
     assert.equal(goodStatus.json.project.status, 'Completed');
+
+    const beforeRevert = await api('/api/progress/summary', { token: tokenA });
+    const revertedStatus = await api('/api/projects/saved/proj_alpha_1', {
+      method: 'PATCH',
+      token: tokenA,
+      body: { status: 'In-Progress' }
+    });
+    assert.equal(revertedStatus.status, 200);
+    const afterRevert = await api('/api/progress/summary', { token: tokenA });
+    assert.ok(afterRevert.json.totalHoursLogged < beforeRevert.json.totalHoursLogged);
+
+    // Mark completed again cleanly before remaining telemetry checks
+    await api('/api/projects/saved/proj_alpha_1', {
+      method: 'PATCH',
+      token: tokenA,
+      body: { status: 'Completed' }
+    });
 
     // Progress telemetry reflects genuine logged actions
     const progressRes = await api('/api/progress/summary', { token: tokenA });

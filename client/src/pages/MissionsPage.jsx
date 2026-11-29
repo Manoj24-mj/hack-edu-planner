@@ -14,6 +14,7 @@ export default function MissionsPage({ onNavigate }) {
   const [mission, setMission] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [regenerating, setRegenerating] = useState(false);
   const [dailyHours, setDailyHours] = useState(2);
   const [showTimeModal, setShowTimeModal] = useState(false);
@@ -21,6 +22,7 @@ export default function MissionsPage({ onNavigate }) {
   const loadMission = async () => {
     try {
       setLoading(true);
+      setError('');
       const [msnRes, profRes] = await Promise.all([
         api.getTodayMission(),
         api.getProfile()
@@ -34,7 +36,7 @@ export default function MissionsPage({ onNavigate }) {
         setProfile(profRes.profile);
       }
     } catch (err) {
-      console.error('Error loading mission:', err);
+      setError(err.message || 'Failed to load daily mission.');
     } finally {
       setLoading(false);
     }
@@ -46,17 +48,19 @@ export default function MissionsPage({ onNavigate }) {
 
   const handleToggleTask = async (taskId) => {
     try {
+      setError('');
       const res = await api.toggleMissionTask(taskId);
       if (res?.mission) {
         setMission(res.mission);
       }
     } catch (err) {
-      console.error('Failed to toggle mission task:', err);
+      setError(err.message || 'Failed to update mission task.');
     }
   };
 
   const handleRegenerate = async (hours = dailyHours) => {
     setRegenerating(true);
+    setError('');
     try {
       const res = await api.generateTodayMission(hours);
       if (res?.mission) {
@@ -64,7 +68,7 @@ export default function MissionsPage({ onNavigate }) {
         setShowTimeModal(false);
       }
     } catch (err) {
-      console.error('Failed to regenerate mission:', err);
+      setError(err.message || 'Failed to regenerate daily mission.');
     } finally {
       setRegenerating(false);
     }
@@ -123,6 +127,13 @@ export default function MissionsPage({ onNavigate }) {
           </button>
         </div>
       </div>
+
+      {/* Error Banner */}
+      {error && (
+        <div role="alert" className="px-4 py-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+          {error}
+        </div>
+      )}
 
       {/* Mission Brief Card */}
       <section className="bg-white rounded-xl border border-stone-200 p-6 space-y-4">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Lock, Mail, User, ArrowRight } from 'lucide-react';
 import { api } from '../api.js';
 import BrandMark from './BrandMark.jsx';
@@ -11,6 +11,13 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onSu
   const [loading, setLoading] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setMode(initialMode);
+      setError('');
+    }
+  }, [isOpen, initialMode]);
 
   if (!isOpen) return null;
 
@@ -150,12 +157,18 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onSu
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-semibold text-slate-700">Password</label>
+              {mode === 'register' && (
+                <span className="text-[11px] text-stone-400">Min 8 characters</span>
+              )}
+            </div>
             <div className="relative">
               <Lock className="w-4 h-4 text-stone-400 absolute left-3 top-2.5" />
               <input
                 type="password"
                 required
+                minLength={mode === 'register' ? 8 : undefined}
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
