@@ -57,6 +57,14 @@ export const ENV = {
   IS_PRODUCTION: isProduction,
   MONGODB_URI: (process.env.MONGODB_URI || '').trim(),
   GEMINI_API_KEY: (process.env.GEMINI_API_KEY || '').trim(),
+  YOUTUBE_API_KEY: (process.env.YOUTUBE_API_KEY || '').trim(),
+  GITHUB_TOKEN: (process.env.GITHUB_TOKEN || '').trim(),
+  TAVILY_API_KEY: (process.env.TAVILY_API_KEY || '').trim(),
   CLIENT_URL: (process.env.CLIENT_URL || '').trim(),
   ALLOW_EPHEMERAL_DEMO: process.env.ALLOW_EPHEMERAL_DEMO === 'true'
 };
+
+export function hasConfiguredKey(val) {
+  const clean = (val || '').trim();
+  return Boolean(clean && clean.length > 8 && !clean.includes('your_') && !clean.includes('replace_with'));
+}

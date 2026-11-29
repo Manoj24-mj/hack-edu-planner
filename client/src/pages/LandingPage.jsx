@@ -13,6 +13,7 @@ import {
 import Navbar from '../components/Navbar.jsx';
 import BrandMark from '../components/BrandMark.jsx';
 import Footer from '../components/Footer.jsx';
+import IntroAnimation, { shouldShowIntroOnLanding } from '../components/IntroAnimation.jsx';
 
 const PREVIEW_TRACKS = {
   'Full Stack': {
@@ -99,6 +100,7 @@ export default function LandingPage({ user, onOpenAuth, onNavigate, onNavigatePa
   const [previewKey, setPreviewKey] = useState('Full Stack');
   const [checkedPreviewIds, setCheckedPreviewIds] = useState({ p1: true });
   const [selectedCareerIdx, setSelectedCareerIdx] = useState(0);
+  const [showIntro, setShowIntro] = useState(() => !user && shouldShowIntroOnLanding());
 
   const preview = PREVIEW_TRACKS[previewKey];
   const togglePreviewTask = (id) => {
@@ -107,12 +109,19 @@ export default function LandingPage({ user, onOpenAuth, onNavigate, onNavigatePa
   const completedCount = preview.tasks.filter((t) => checkedPreviewIds[t.id]).length;
   const activeCareer = CAREER_DIRECTORY[selectedCareerIdx];
 
+  const scrollToHowItWorks = () => {
+    const el = document.getElementById('how-it-works');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <div className="min-h-screen bg-[#F8F7F4] text-slate-900">
+      {showIntro && <IntroAnimation onComplete={() => setShowIntro(false)} />}
+
       <Navbar user={user} onOpenAuth={onOpenAuth} onNavigate={onNavigate} onNavigatePath={onNavigatePath} />
 
       {/* HERO SECTION — Asymmetric Editorial Split */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20 lg:pt-20 lg:pb-24">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 lg:pt-16 lg:pb-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
           {/* Left Copy */}
           <div className="lg:col-span-6 space-y-6">
@@ -121,16 +130,15 @@ export default function LandingPage({ user, onOpenAuth, onNavigate, onNavigatePa
               <span>PATHORA — AI Career Navigator</span>
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-bold tracking-[-0.03em] text-slate-900 leading-[1.06]">
-              Your potential.
-              <br />
-              <span className="font-editorial italic font-normal text-blue-600 text-5xl sm:text-6xl lg:text-[64px]">
-                A clearer path.
+            <h1 className="type-display text-slate-900">
+              Your potential deserves{' '}
+              <span className="font-editorial italic font-normal text-blue-600">
+                a clear direction.
               </span>
             </h1>
 
-            <p className="text-base sm:text-lg text-stone-600 leading-relaxed max-w-xl">
-              Stop guessing which skills matter or watching endless tutorials. Pathora maps your academic background and free hours into a calibrated skill gap audit, a weekly roadmap, and 3 realistic tasks for today.
+            <p className="type-body-lg text-stone-600 max-w-xl">
+              Discover the right technology career, understand your skill gaps and follow a personalized path toward becoming industry-ready.
             </p>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
@@ -148,21 +156,34 @@ export default function LandingPage({ user, onOpenAuth, onNavigate, onNavigatePa
                   <button
                     type="button"
                     onClick={() => onOpenAuth('register')}
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-slate-900 hover:bg-blue-600 text-white text-sm font-semibold transition-colors"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-slate-900 hover:bg-blue-600 text-white text-sm font-semibold transition-colors shadow-xs"
                   >
-                    <span>Build your roadmap</span>
+                    <span>Discover My Career</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
-                    onClick={() => onOpenAuth('login')}
+                    onClick={scrollToHowItWorks}
                     className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-white hover:bg-stone-50 text-slate-800 border border-stone-200 text-sm font-semibold transition-colors"
                   >
-                    <span>Explore live demo</span>
+                    <span>Explore How It Works</span>
                   </button>
                 </>
               )}
             </div>
+
+            {!user && (
+              <div className="text-xs text-stone-500">
+                Want to inspect the interface immediately?{' '}
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('login')}
+                  className="font-semibold text-blue-600 hover:text-blue-700 underline underline-offset-2"
+                >
+                  Open Live Demo Workspace
+                </button>
+              </div>
+            )}
 
             <div className="pt-4 border-t border-stone-200/80 grid grid-cols-3 gap-4 max-w-md text-xs">
               <div>
@@ -170,11 +191,11 @@ export default function LandingPage({ user, onOpenAuth, onNavigate, onNavigatePa
                 <div className="text-stone-500 mt-0.5">Role-calibrated benchmarks</div>
               </div>
               <div>
-                <div className="font-bold text-slate-900">3 Daily Tasks</div>
-                <div className="text-stone-500 mt-0.5">Sized to your free time</div>
+                <div className="font-bold text-slate-900">Connected Learning Hub</div>
+                <div className="text-stone-500 mt-0.5">Docs, GitHub &amp; Tutorials</div>
               </div>
               <div>
-                <div className="font-bold text-slate-900">Honest Progress</div>
+                <div className="font-bold text-slate-900">Honest Telemetry</div>
                 <div className="text-stone-500 mt-0.5">Zero fabricated metrics</div>
               </div>
             </div>
@@ -293,6 +314,52 @@ export default function LandingPage({ user, onOpenAuth, onNavigate, onNavigatePa
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Trajectory Pipeline Visualization: Student Profile -> Skill Analysis -> Personalized Roadmap -> Career Growth */}
+        <div className="mt-12 lg:mt-16 bg-white rounded-xl border border-stone-200 p-4 sm:p-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 items-stretch">
+            {[
+              {
+                stage: '01',
+                title: 'Student Profile',
+                detail: 'Degree, branch, current skill levels & weekly study hours'
+              },
+              {
+                stage: '02',
+                title: 'Skill Analysis',
+                detail: 'Strong, Developing & Missing gaps scored against role rubrics'
+              },
+              {
+                stage: '03',
+                title: 'Personalized Roadmap',
+                detail: 'Weekly milestones, daily missions & curated Learning Hub docs'
+              },
+              {
+                stage: '04',
+                title: 'Career Growth',
+                detail: 'Original portfolio projects, AI Mentor & opportunity discovery'
+              }
+            ].map((node, idx) => (
+              <div
+                key={node.stage}
+                className="relative p-4 rounded-lg bg-[#FAF9F6] border border-stone-200/90 flex items-start gap-3"
+              >
+                <span className="w-7 h-7 rounded-md bg-white border border-stone-200 text-blue-600 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                  {node.stage}
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-slate-900">{node.title}</span>
+                    {idx < 3 && (
+                      <ChevronRight className="hidden lg:inline-block w-3.5 h-3.5 text-blue-500 ml-auto" />
+                    )}
+                  </div>
+                  <p className="text-[11px] text-stone-600 mt-1 leading-snug">{node.detail}</p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -507,7 +574,7 @@ export default function LandingPage({ user, onOpenAuth, onNavigate, onNavigatePa
                 </p>
               </div>
               <div className="mt-6 pt-4 border-t border-stone-200/80 text-xs text-stone-500">
-                Supports Google Gemini API on backend + transparent Demo Mode when offline.
+                Supports Google Gemini API on backend + transparent Adaptive Engine offline + Learning Hub resource linking.
               </div>
             </div>
           </div>

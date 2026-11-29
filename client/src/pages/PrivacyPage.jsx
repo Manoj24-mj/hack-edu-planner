@@ -64,23 +64,18 @@ export default function PrivacyPage({ user, onOpenAuth, onNavigate, onNavigatePa
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-bold text-slate-900">4. AI Model Processing (Google Gemini API vs. Demo Mode)</h2>
+          <h2 className="text-base font-bold text-slate-900">4. AI Model Processing &amp; External Ecosystem Integrations</h2>
           <p className="text-xs sm:text-sm text-stone-600">
             When the hosting operator configures a server-side <code className="font-mono">GEMINI_API_KEY</code>,
-            anonymized or task-scoped context (such as target role, skill list, roadmap status, and your prompt) is
-            transmitted server-to-server over HTTPS to Google&apos;s Gemini API to generate recommendations, roadmaps, or
-            mentor replies. API keys are never exposed to browsers. When no API key is configured, Pathora runs on its
-            local Adaptive Demo Engine with zero outbound third-party AI requests.
+            strictly non-PII educational context (academic level, target role, skill list, roadmap progress, saved projects/resources, and your prompt — never passwords, emails, or tokens) is transmitted server-to-server over HTTPS to Google&apos;s Gemini API.
+            Similarly, Learning Hub search queries send only technology/role keywords server-side to configured providers (GitHub Search API, Remotive Remote Jobs API, optional YouTube Data API v3, and optional Tavily Search API). External links open in third-party websites governed by their own privacy policies.
           </p>
         </section>
 
         <section className="space-y-2">
           <h2 className="text-base font-bold text-slate-900">5. Data Persistence, Isolation &amp; Security Controls</h2>
           <p className="text-xs sm:text-sm text-stone-600">
-            Depending on deployment configuration, data resides in MongoDB Atlas (production) or a local JSON FileStore
-            (development/demo mode). All profile, roadmap, project, mission, and chat endpoints enforce strict JWT
-            authentication and query scoping keyed to the authenticated user identifier, alongside HTTP security headers,
-            rate limiting, input sanitization, and explicit field whitelisting.
+            Depending on deployment configuration, data resides across 10 collections in MongoDB Atlas (production) or a local JSON FileStore (development/demo mode), including your saved and recently viewed Learning Hub resources. All endpoints enforce strict HS256 JWT authentication and userId scoping, HTTP security headers, rate limiting, outbound HTTP/HTTPS URL verification, and explicit field whitelisting.
           </p>
         </section>
 

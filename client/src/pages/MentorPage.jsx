@@ -2,18 +2,28 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   MessageSquare,
   Send,
-  User
+  User,
+  Bookmark,
+  ExternalLink,
+  Plus
 } from 'lucide-react';
 import { api } from '../api.js';
-import BrandMark from '../components/BrandMark.jsx';
 import AiDisclaimerNote from '../components/AiDisclaimerNote.jsx';
+
+const MENTOR_MODES = [
+  { id: 'Career Guidance', label: 'Career Guidance' },
+  { id: 'Learning Assistant', label: 'Learning Assistant' },
+  { id: 'Project Assistant', label: 'Project Assistant' },
+  { id: 'Interview Preparation', label: 'Interview Prep' }
+];
 
 const QUICK_PROMPTS = [
   'What should I learn next based on my gaps?',
-  'Why am I missing these skills?',
-  'Suggest a project for my current level.',
-  'Help me prepare for technical interviews.',
-  'I fell behind on my schedule. Help me adjust.'
+  'Analyze my current skill gaps and why they matter.',
+  'Create a focused study plan for this week.',
+  'Recommend a project for my current level.',
+  'Help me prepare for an internship interview.',
+  'Explain this core concept simply step by step.'
 ];
 
 function FormattedText({ text }) {
@@ -56,13 +66,19 @@ function FormattedText({ text }) {
 
 export default function MentorPage({ user, isLiveAI = false }) {
   const [messages, setMessages] = useState([]);
+  const [mode, setMode] = useState('Career Guidance');
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [profile, setProfile] = useState(null);
-  const [summary, setSummary] = useState(null);
   const [skillGap, setSkillGap] = useState(null);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [actionMsg, setActionMsg] = useState('');
   const messagesEndRef = useRef(null);
+
+  const notify = (msg) => {
+    setActionMsg(msg);
+    setTimeout(() => setActionMsg(''), 3000);
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -80,7 +96,6 @@ export default function MentorPage({ user, isLiveAI = false }) {
 
         const prof = profRes?.profile || {};
         setProfile(prof);
-        setSummary(sumRes);
 
         const effectiveCareer =
           prof.targetCareer && prof.targetCareer !== "I'm not sure yet"
@@ -96,13 +111,14 @@ export default function MentorPage({ user, isLiveAI = false }) {
           setMessages([
             {
               role: 'assistant',
+              mode: 'Career Guidance',
               isDemoMode: !isLiveAI,
               content: `Hi ${user?.name || 'there'}. I have your live workspace loaded:
 • **Target Career:** ${prof.targetCareer || 'Exploring options'}
 • **Readiness:** ${gapRes?.readinessScore || 0}%
 • **Roadmap Progress:** ${sumRes?.roadmapProgress || 0}% (${sumRes?.completedTasksCount || 0}/${sumRes?.totalTasksCount || 0} tasks)
 
-Ask what to learn next, how to close a missing skill gap, or how to adapt your schedule.`,
+Choose a mentor mode above or ask what to study, build, or review next.`,
               createdAt: new Date().toISOString()
             }
           ]);
@@ -127,12 +143,12 @@ Ask what to learn next, how to close a missing skill gap, or how to adapt your s
     setInput('');
     setMessages((prev) => [
       ...prev,
-      { role: 'user', content: text, createdAt: new Date().toISOString() }
+      { role: 'user', mode, content: text, createdAt: new Date().toISOString() }
     ]);
     setLoading(true);
 
     try {
-      const res = await api.sendChatMessage(text);
+      const res = await api.sendChatMessage(text, mode);
       if (res?.assistantMessage) {
         setMessages((prev) => [...prev, res.assistantMessage]);
       }
@@ -141,6 +157,8 @@ Ask what to learn next, how to close a missing skill gap, or how to adapt your s
         ...prev,
         {
           role: 'assistant',
+          mode,
+          isDemoMode: true,
           content: 'Unable to reach mentor service right now. Please try again.',
           createdAt: new Date().toISOString()
         }
@@ -150,23 +168,64 @@ Ask what to learn next, how to close a missing skill gap, or how to adapt your s
     }
   };
 
+  const handleSaveSuggestion = async (resItem) => {
+    try {
+      await api.saveLearningResource(resItem);
+      notify(`Saved "${resItem.title}" to Learning Hub.`);
+    } catch (err) {
+      notify(err.message || 'Could not save resource.');
+    }
+  };
+
+  const handleAddSuggestionToRoadmap = async (resItem) => {
+    try {
+      const out = await api.addLearningResourceToRoadmap(resItem);
+      notify(out?.message || 'Added to your active Roadmap.');
+    } catch (err) {
+      notify(err.message || 'Generate a roadmap first to attach resources.');
+    }
+  };
+
   return (
     <div className="p-6 md:p-8 max-w-7xl mx-auto flex flex-col h-[calc(100vh-1rem)]">
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between pb-4 border-b border-stone-200 gap-3 shrink-0">
+      {actionMsg && (
+        <div className="fixed bottom-5 right-5 z-50 px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-medium shadow-lg animate-fadeIn">
+          {actionMsg}
+        </div>
+      )}
+
+      {/* Header + Mode Bar */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between pb-4 border-b border-stone-200 gap-3 shrink-0">
         <div>
-          <div className="flex items-center gap-2 text-blue-600 text-[11px] font-mono font-semibold uppercase tracking-widest">
+          <div className="flex items-center gap-2 text-blue-600 type-meta">
             <MessageSquare className="w-3.5 h-3.5" />
             <span>AI Career Mentor</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
-            Personal Career Advisor
-          </h1>
+          <h1 className="type-h1 text-slate-900 mt-1">Personal Career Advisor</h1>
         </div>
 
-        <span className="text-[11px] font-mono px-2.5 py-1 rounded bg-white border border-stone-200 text-stone-600">
-          {isLiveAI ? 'Live: Gemini 2.0 Flash' : 'Demo Mode • Context-Aware Mentor'}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1 bg-[#EAE7DF] p-1 rounded-lg">
+            {MENTOR_MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setMode(m.id)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                  mode === m.id
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-stone-600 hover:text-slate-900'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+          <span className="text-[11px] font-mono px-2.5 py-1.5 rounded bg-white border border-stone-200 text-stone-600">
+            {isLiveAI ? 'Live: Gemini 2.0 Flash' : 'Adaptive Demo Engine'}
+          </span>
+        </div>
       </div>
 
       {/* Split Layout: Context Sidebar + Conversation */}
@@ -174,9 +233,7 @@ Ask what to learn next, how to close a missing skill gap, or how to adapt your s
         {/* Left Context Panel (4 cols) */}
         <aside className="hidden lg:flex lg:col-span-4 flex-col gap-4 overflow-y-auto pr-1">
           <div className="bg-white rounded-xl border border-stone-200 p-5 space-y-3">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 block">
-              Context Shared With Mentor
-            </span>
+            <span className="type-meta text-stone-500 block">Context Shared With Mentor</span>
             <div className="space-y-2 text-xs">
               <div className="flex justify-between">
                 <span className="text-stone-500">Target Role</span>
@@ -202,9 +259,7 @@ Ask what to learn next, how to close a missing skill gap, or how to adapt your s
           </div>
 
           <div className="bg-white rounded-xl border border-stone-200 p-5 space-y-2.5">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 block">
-              Suggested Prompts
-            </span>
+            <span className="type-meta text-stone-500 block">Suggested Prompts ({mode})</span>
             <div className="space-y-1.5">
               {QUICK_PROMPTS.map((q) => (
                 <button
@@ -222,7 +277,6 @@ Ask what to learn next, how to close a missing skill gap, or how to adapt your s
 
         {/* Right Conversation Panel (8 cols) */}
         <section className="lg:col-span-8 bg-white rounded-xl border border-stone-200 flex flex-col min-h-0 overflow-hidden">
-          {/* Mobile Quick Prompt Strip */}
           <div className="lg:hidden px-4 py-2.5 border-b border-stone-100 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
             {QUICK_PROMPTS.map((q) => (
               <button
@@ -261,21 +315,66 @@ Ask what to learn next, how to close a missing skill gap, or how to adapt your s
                       {isUser ? <User className="w-3.5 h-3.5" /> : 'P'}
                     </div>
 
-                    <div
-                      className={`max-w-[85%] p-3.5 rounded-xl text-xs sm:text-[13px] ${
-                        isUser
-                          ? 'bg-slate-900 text-white'
-                          : 'bg-[#FAF9F6] border border-stone-200 text-slate-800'
-                      }`}
-                    >
-                      <FormattedText text={msg.content} />
-                      <div className={`mt-2 text-[10px] font-mono ${isUser ? 'text-slate-400 text-right' : 'text-stone-400'}`}>
-                        {new Date(msg.createdAt || Date.now()).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit'
-                        })}
-                        {!isUser && msg.isDemoMode ? ' • Demo Mode' : ''}
+                    <div className={`max-w-[85%] space-y-2`}>
+                      <div
+                        className={`p-3.5 rounded-xl text-xs sm:text-[13px] ${
+                          isUser
+                            ? 'bg-slate-900 text-white'
+                            : 'bg-[#FAF9F6] border border-stone-200 text-slate-800'
+                        }`}
+                      >
+                        <FormattedText text={msg.content} />
+                        <div className={`mt-2 text-[10px] font-mono ${isUser ? 'text-slate-400 text-right' : 'text-stone-400'}`}>
+                          {new Date(msg.createdAt || Date.now()).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })}
+                          {msg.mode ? ` • ${msg.mode}` : ''}
+                          {!isUser && (msg.isDemoMode ? ' • Adaptive Demo Mode' : ' • Gemini 2.0 Live')}
+                        </div>
                       </div>
+
+                      {!isUser && Array.isArray(msg.suggestedResources) && msg.suggestedResources.length > 0 && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {msg.suggestedResources.map((sr) => (
+                            <div
+                              key={sr.id}
+                              className="p-2.5 rounded-lg bg-white border border-stone-200 text-xs space-y-1.5"
+                            >
+                              <div className="font-semibold text-slate-900 truncate">{sr.title}</div>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <a
+                                  href={sr.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline"
+                                >
+                                  <span>Open</span>
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                                <span className="text-stone-300">•</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleSaveSuggestion(sr)}
+                                  className="inline-flex items-center gap-1 text-[11px] text-stone-700 hover:text-slate-900 font-medium"
+                                >
+                                  <Bookmark className="w-3 h-3" />
+                                  <span>Save</span>
+                                </button>
+                                <span className="text-stone-300">•</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleAddSuggestionToRoadmap(sr)}
+                                  className="inline-flex items-center gap-1 text-[11px] text-stone-700 hover:text-slate-900 font-medium"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                  <span>Roadmap</span>
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -288,7 +387,7 @@ Ask what to learn next, how to close a missing skill gap, or how to adapt your s
                   P
                 </div>
                 <div className="px-4 py-3 rounded-xl bg-[#FAF9F6] border border-stone-200 text-xs text-stone-500">
-                  Reviewing your roadmap and gaps...
+                  Reviewing your roadmap, gaps &amp; learning resources...
                 </div>
               </div>
             )}
@@ -306,7 +405,7 @@ Ask what to learn next, how to close a missing skill gap, or how to adapt your s
             <div className="relative flex items-center">
               <input
                 type="text"
-                placeholder="Ask about next skills, interview prep, projects, or schedule adjustments..."
+                placeholder={`Ask in ${mode} mode...`}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 disabled={loading}

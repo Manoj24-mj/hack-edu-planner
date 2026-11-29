@@ -9,7 +9,9 @@ import {
   TrendingUp,
   MessageSquare,
   LogOut,
-  SlidersHorizontal
+  SlidersHorizontal,
+  BookOpen,
+  Plug
 } from 'lucide-react';
 import BrandMark from './BrandMark.jsx';
 
@@ -29,9 +31,11 @@ export default function Sidebar({
     { id: 'discovery', label: 'Career Discovery', icon: Compass },
     { id: 'skill-gap', label: 'Skill Gap Analysis', icon: Target },
     { id: 'roadmap', label: 'Roadmap', icon: Map },
+    { id: 'learning-hub', label: 'Learning Hub', icon: BookOpen, tag: 'Hub' },
     { id: 'projects', label: 'Projects', icon: FolderGit2 },
     { id: 'progress', label: 'Progress', icon: TrendingUp },
-    { id: 'mentor', label: 'AI Career Mentor', icon: MessageSquare }
+    { id: 'mentor', label: 'AI Career Mentor', icon: MessageSquare },
+    { id: 'integrations', label: 'Integrations', icon: Plug }
   ];
 
   return (

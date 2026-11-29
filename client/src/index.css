@@ -6,29 +6,94 @@
   --ink-secondary: #57534E;
   --border-subtle: #E6E4DD;
   --accent-blue: #2563EB;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 body {
   margin: 0;
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
-  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Cohesive Typography Scale */
 .font-editorial {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: var(--font-serif);
+}
+
+.type-display {
+  font-family: var(--font-sans);
+  font-size: clamp(2.15rem, 4.6vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+}
+
+.type-h1 {
+  font-family: var(--font-sans);
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.type-h2 {
+  font-family: var(--font-sans);
+  font-size: clamp(1.25rem, 1.8vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.type-h3 {
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+
+.type-body-lg {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+
+.type-body {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.type-body-sm {
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.type-caption {
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.type-meta {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
+/* Micro-Animations */
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(5px);
   }
   to {
     opacity: 1;
@@ -36,8 +101,115 @@ body {
   }
 }
 
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Signature Pathora Intro Choreography (1.85s sequence) */
+@keyframes introDotAppear {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes introRouteDraw {
+  from {
+    stroke-dashoffset: 180;
+    opacity: 0.35;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes introWordReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes introOverlayFade {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 .animate-fadeIn {
-  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-scaleIn {
+  animation: scaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.intro-dot-1 { animation: introDotAppear 0.35s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both; transform-origin: center; }
+.intro-dot-2 { animation: introDotAppear 0.35s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both; transform-origin: center; }
+.intro-dot-3 { animation: introDotAppear 0.35s cubic-bezier(0.16, 1, 0.3, 1) 0.24s both; transform-origin: center; }
+.intro-dot-4 { animation: introDotAppear 0.35s cubic-bezier(0.16, 1, 0.3, 1) 0.32s both; transform-origin: center; }
+
+.intro-branch-draw {
+  stroke-dasharray: 180;
+  stroke-dashoffset: 180;
+  animation: introRouteDraw 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.38s forwards;
+}
+
+.intro-primary-draw {
+  stroke-dasharray: 180;
+  stroke-dashoffset: 180;
+  animation: introRouteDraw 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.48s forwards;
+}
+
+.intro-wordmark {
+  animation: introWordReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.95s both;
+}
+
+.intro-tagline {
+  animation: introWordReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) 1.3s both;
+}
+
+.intro-exiting {
+  animation: introOverlayFade 0.32s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn,
+  .animate-scaleIn,
+  .intro-dot-1,
+  .intro-dot-2,
+  .intro-dot-3,
+  .intro-dot-4,
+  .intro-branch-draw,
+  .intro-primary-draw,
+  .intro-wordmark,
+  .intro-tagline,
+  .intro-exiting {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
 }
 
 /* Minimal custom scrollbar */

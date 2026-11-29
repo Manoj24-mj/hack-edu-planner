@@ -15,7 +15,9 @@ async function ensureIndexes(db) {
     db.collection('savedProjects').createIndex({ userId: 1, id: 1 }, { unique: true }),
     db.collection('chats').createIndex({ userId: 1, createdAt: 1 }),
     db.collection('activityLogs').createIndex({ userId: 1, timestamp: -1 }),
-    db.collection('contacts').createIndex({ createdAt: -1 })
+    db.collection('contacts').createIndex({ createdAt: -1 }),
+    db.collection('savedResources').createIndex({ userId: 1, id: 1 }, { unique: true }),
+    db.collection('recentResources').createIndex({ userId: 1, viewedAt: -1 })
   ]);
 }
 

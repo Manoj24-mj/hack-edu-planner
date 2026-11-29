@@ -294,6 +294,63 @@ export default function DashboardPage({ user, onNavigate, onOpenOnboarding, refr
         </div>
       )}
 
+      {/* UNIFIED EDITORIAL COMMAND BAR (Hierarchy without Card Fragmentation) */}
+      <section className="bg-white rounded-xl border border-stone-200 overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-stone-200">
+          {/* Readiness & Career Focus (5 cols) */}
+          <div className="lg:col-span-5 p-5 sm:p-6 flex items-center gap-5">
+            <ReadinessRing score={readinessScore} />
+            <div className="min-w-0 space-y-1">
+              <div className="type-meta text-stone-500">Career Readiness</div>
+              <div className="text-base font-bold text-slate-900 truncate">
+                {isUnsure ? 'Select a target role' : profile.targetCareer}
+              </div>
+              <p className="text-xs text-stone-500 leading-snug">
+                Computed directly from your verified skill alignment against role expectations.
+              </p>
+            </div>
+          </div>
+
+          {/* 4 Verified Telemetry Metrics Inline (7 cols) */}
+          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-stone-200 bg-[#FAF9F6]">
+            <div className="p-4 sm:p-5 flex flex-col justify-center">
+              <span className="type-meta text-stone-500">Streak</span>
+              <span className="text-xl font-bold text-slate-900 mt-1 tabular-nums">
+                {currentStreak} {currentStreak === 1 ? 'day' : 'days'}
+              </span>
+              <span className="text-[11px] text-stone-400 mt-0.5">Verified active</span>
+            </div>
+            <div className="p-4 sm:p-5 flex flex-col justify-center">
+              <span className="type-meta text-stone-500">Logged</span>
+              <span className="text-xl font-bold text-slate-900 mt-1 tabular-nums">
+                {hoursLogged}h
+              </span>
+              <span className="text-[11px] text-stone-400 mt-0.5">Goal {profile.weeklyHours || 10}h/wk</span>
+            </div>
+            <div className="p-4 sm:p-5 flex flex-col justify-center">
+              <span className="type-meta text-stone-500">Tasks Done</span>
+              <span className="text-xl font-bold text-slate-900 mt-1 tabular-nums">
+                {completedTasks} / {totalTasks}
+              </span>
+              <span className="text-[11px] text-stone-400 mt-0.5">{roadmapProgress}% roadmap</span>
+            </div>
+            <div className="p-4 sm:p-5 flex flex-col justify-center">
+              <span className="type-meta text-stone-500">Saved Projects</span>
+              <span className="text-xl font-bold text-slate-900 mt-1 tabular-nums">
+                {progressSummary?.projects?.total || 0}
+              </span>
+              <button
+                type="button"
+                onClick={() => onNavigate('learning-hub')}
+                className="text-left text-[11px] font-semibold text-blue-600 hover:text-blue-700 mt-0.5"
+              >
+                Open Learning Hub →
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ASYMMETRIC 8-COL + 4-COL WORKSPACE */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN (8 Cols): Execution & Curriculum */}
@@ -537,51 +594,8 @@ export default function DashboardPage({ user, onNavigate, onOpenOnboarding, refr
           </section>
         </div>
 
-        {/* RIGHT COLUMN (4 Cols): Telemetry, Readiness & Gaps */}
+        {/* RIGHT COLUMN (4 Cols): Priority Gaps & Verified Activity */}
         <div className="lg:col-span-4 space-y-6">
-          {/* Career Readiness Ring */}
-          <section className="bg-white rounded-xl border border-stone-200 p-5 flex items-center gap-4">
-            <ReadinessRing score={readinessScore} />
-            <div className="min-w-0">
-              <div className="text-[11px] font-mono uppercase tracking-wider text-stone-500">
-                Career Readiness
-              </div>
-              <div className="text-sm font-bold text-slate-900 mt-0.5 truncate">
-                {isUnsure ? 'Select a target role' : profile.targetCareer}
-              </div>
-              <p className="text-xs text-stone-500 mt-1 leading-snug">
-                Computed directly from your verified skill match against industry requirements.
-              </p>
-            </div>
-          </section>
-
-          {/* 2x2 Real Telemetry Grid */}
-          <section className="grid grid-cols-2 gap-3">
-            <div className="bg-white rounded-xl border border-stone-200 p-4">
-              <span className="text-[11px] font-mono uppercase text-stone-500 block">Streak</span>
-              <span className="text-xl font-bold text-slate-900 mt-1 block tabular-nums">
-                {currentStreak} {currentStreak === 1 ? 'day' : 'days'}
-              </span>
-            </div>
-            <div className="bg-white rounded-xl border border-stone-200 p-4">
-              <span className="text-[11px] font-mono uppercase text-stone-500 block">Logged</span>
-              <span className="text-xl font-bold text-slate-900 mt-1 block tabular-nums">
-                {hoursLogged}h
-              </span>
-            </div>
-            <div className="bg-white rounded-xl border border-stone-200 p-4">
-              <span className="text-[11px] font-mono uppercase text-stone-500 block">Tasks Done</span>
-              <span className="text-xl font-bold text-slate-900 mt-1 block tabular-nums">
-                {completedTasks} / {totalTasks}
-              </span>
-            </div>
-            <div className="bg-white rounded-xl border border-stone-200 p-4">
-              <span className="text-[11px] font-mono uppercase text-stone-500 block">Saved Projects</span>
-              <span className="text-xl font-bold text-slate-900 mt-1 block tabular-nums">
-                {progressSummary?.projects?.total || 0}
-              </span>
-            </div>
-          </section>
 
           {/* Priority Skill Gaps */}
           <section className="bg-white rounded-xl border border-stone-200 p-5 space-y-3.5">

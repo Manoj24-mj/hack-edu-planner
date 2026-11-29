@@ -121,4 +121,6 @@ All 8 collections / FileStore tables isolate data by `userId` (except `users` an
 - `savedProjects`: `{ id, userId, name, tier, status (Planned|In-Progress|Completed), techStack[], savedAt }`
 - `chats`: `{ id, userId, role (user|assistant), content, isDemoMode, createdAt }`
 - `activityLogs`: `{ id, userId, refId, type, title, date, minutes, timestamp }`
+- `savedResources`: `{ id, userId, title, url, platform, category, skill, difficulty, pricingType, completed, addedToRoadmap, savedAt }` (indexed `{ userId: 1, id: 1 }` unique)
+- `recentResources`: `{ id, userId, title, url, viewedAt }` (indexed `{ userId: 1, viewedAt: -1 }`, capped at 12 per user)
 - `contacts`: `{ id, name, email, topic, message, status, emailDispatched, createdAt }`

@@ -308,6 +308,78 @@ describe('PATHORA AI Backend API & Security Suite', () => {
       token: tokenB
     });
     assert.equal(betaToggleAlphaTask.status, 404);
+
+    // Ecosystem: Learning Hub, YouTube/GitHub/Research/Opportunities, Integrations & Resource-to-Roadmap
+    const hubFeed = await api('/api/learning-hub/feed', { token: tokenA });
+    assert.equal(hubFeed.status, 200);
+    assert.equal(hubFeed.json.categories.length, 10);
+    assert.ok(hubFeed.json.resources.length > 5);
+
+    const badUrlSave = await api('/api/learning-hub/save', {
+      method: 'POST',
+      token: tokenA,
+      body: { id: 'bad_xss', title: 'XSS Test', url: 'javascript:alert(1)' }
+    });
+    assert.equal(badUrlSave.status, 400);
+
+    const sampleRes = hubFeed.json.resources[0];
+    const saveRes = await api('/api/learning-hub/save', {
+      method: 'POST',
+      token: tokenA,
+      body: sampleRes
+    });
+    assert.equal(saveRes.status, 201);
+
+    const toggleHubRes = await api(`/api/learning-hub/saved/${sampleRes.id}/toggle`, {
+      method: 'POST',
+      token: tokenA
+    });
+    assert.equal(toggleHubRes.status, 200);
+    assert.equal(toggleHubRes.json.resource.completed, true);
+
+    // Add resource directly into Alpha's active roadmap
+    const addToRoadmap = await api(`/api/learning-hub/saved/${sampleRes.id}/add-to-roadmap`, {
+      method: 'POST',
+      token: tokenA,
+      body: sampleRes
+    });
+    assert.equal(addToRoadmap.status, 200);
+    assert.equal(addToRoadmap.json.savedResource.addedToRoadmap, true);
+    assert.ok(addToRoadmap.json.roadmap.totalTasksCount > roadmapRes.json.roadmap.totalTasksCount);
+
+    // Cross-user isolation on saved resources
+    const betaHub = await api('/api/learning-hub/feed', { token: tokenB });
+    assert.equal(betaHub.status, 200);
+    assert.equal(betaHub.json.savedResources.length, 0);
+
+    const betaToggleAlphaRes = await api(`/api/learning-hub/saved/${sampleRes.id}/toggle`, {
+      method: 'POST',
+      token: tokenB
+    });
+    assert.equal(betaToggleAlphaRes.status, 404);
+
+    // Integrations status endpoint exposes zero secrets
+    const integRes = await api('/api/integrations/status', { token: tokenA });
+    assert.equal(integRes.status, 200);
+    assert.ok(integRes.json.integrations.some((i) => i.id === 'gemini'));
+    assert.ok(integRes.json.integrations.some((i) => i.id === 'youtube'));
+    assert.equal(integRes.text.includes('AIza'), false);
+
+    // YouTube honest fallback (since YOUTUBE_API_KEY empty in test env)
+    const ytRes = await api('/api/learning-hub/youtube?q=react', { token: tokenA });
+    assert.equal(ytRes.status, 200);
+    assert.equal(ytRes.json.isLive, false);
+    assert.ok(ytRes.json.items.length >= 2);
+
+    // Mentor Mode test
+    const modeChat = await api('/api/chat/send', {
+      method: 'POST',
+      token: tokenA,
+      body: { message: 'Prep me for backend interviews', mode: 'Interview Preparation' }
+    });
+    assert.equal(modeChat.status, 200);
+    assert.equal(modeChat.json.assistantMessage.mode, 'Interview Preparation');
+    assert.ok(Array.isArray(modeChat.json.assistantMessage.suggestedResources));
   });
 
   test('Contact form validation, honeypot drop, database persistence, and rate limiting', async () => {

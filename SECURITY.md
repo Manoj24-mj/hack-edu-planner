@@ -16,8 +16,18 @@ PATHORA implements layered security controls across authentication, input handli
   - `sanitizeInputs` recursively strips `$`-prefixed operators and prototype-pollution keys (`__proto__`, `constructor`, `prototype`).
   - `validators.js` enforces explicit field whitelisting, string/number clamping, email format validation, and enum checks (e.g., allowed project statuses).
   - Sliding-window rate limiters guard global API calls (`300 / 15m`), auth (`30 / 15m`), AI endpoints (`45 / 15m`), and public contact inquiries (`5 / 15m`, plus honeypot spam filtering).
-- **AI Key & Timeout Hygiene**:
-  - `GEMINI_API_KEY` stays strictly server-side and is passed via the `x-goog-api-key` header (never in query URLs or client bundles), with a 15-second `AbortController` timeout and local fallback.
+- **AI & Ecosystem Key Hygiene:**
+  - `GEMINI_API_KEY`, `YOUTUBE_API_KEY`, `GITHUB_TOKEN`, and `TAVILY_API_KEY` stay strictly server-side and are never returned by `/api/integrations/status` or browser bundles.
+  - Gemini uses the `x-goog-api-key` HTTP header (never query URLs) with a `15s` `AbortController` timeout.
+  - External API calls use `discoveryLimiter` (`60 / 15m`), `9s` timeouts, server-side response TTL caching, outbound `http:`/`https:` URL validation (`isSafeHttpUrl`), and plain-text sanitization (`sanitizePlainText`).
+  - Only non-PII educational context is forwarded to Gemini; passwords, emails, and JWTs are excluded.
+
+## API Key Rotation Procedures
+
+Operators deploying PATHORA in production should rotate secrets cleanly on a regular cadence or immediately upon suspected compromise:
+1. **`JWT_SECRET`**: Generate a new 32-byte random hex string (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`), update environment config in Render, and redeploy (all active 7-day sessions rotate gracefully via client `403` invalid-token recovery).
+2. **`MONGODB_URI`**: Add a new MongoDB Atlas database user password / URI in Atlas Network & Database Access, update `MONGODB_URI`, verify `/api/health` returns `"storageMode": "mongodb"`, then revoke old database user credentials.
+3. **`GEMINI_API_KEY` / `YOUTUBE_API_KEY` / `TAVILY_API_KEY` / `GITHUB_TOKEN`**: Create replacement key in provider console, update server environment variable, verify `/app/integrations`, then revoke the previous key cleanly.
 
 ## Supported Versions
 

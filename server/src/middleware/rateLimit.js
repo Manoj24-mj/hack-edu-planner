@@ -65,3 +65,9 @@ export const apiLimiter = createRateLimiter({
   max: 300,
   message: 'Rate limit exceeded. Please slow down requests.'
 });
+
+export const discoveryLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  message: 'External discovery request quota reached. Please pause briefly.'
+});

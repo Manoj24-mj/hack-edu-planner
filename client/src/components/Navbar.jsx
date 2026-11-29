@@ -26,7 +26,7 @@ export default function Navbar({ user, onOpenAuth, onNavigate, onNavigatePath })
           <BrandMark size="md" showSub={false} />
         </a>
 
-        <nav className="hidden md:flex items-center gap-6 lg:gap-7 text-sm font-medium text-stone-600">
+        <nav className="hidden lg:flex items-center gap-6 xl:gap-7 text-sm font-medium text-stone-600">
           <a
             href="/#how-it-works"
             onClick={(e) => handleLink(e, '/', 'how-it-works')}
@@ -102,21 +102,21 @@ export default function Navbar({ user, onOpenAuth, onNavigate, onNavigatePath })
             </>
           )}
 
-          {/* Mobile Menu Toggle */}
+          {/* Mobile & Tablet Menu Toggle */}
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="md:hidden p-2 rounded-lg text-slate-700 hover:bg-stone-200/60 transition-colors"
+            className="lg:hidden p-2 rounded-lg text-slate-700 hover:bg-stone-200/60 transition-colors"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
       </div>
 
-      {/* Responsive Mobile Navigation Drawer */}
+      {/* Responsive Mobile & Tablet Navigation Drawer */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-stone-200 bg-white px-4 py-4 space-y-2 shadow-sm">
+        <div className="lg:hidden border-t border-stone-200 bg-white px-4 py-4 space-y-2 shadow-sm">
           <div className="grid grid-cols-2 gap-1 text-sm font-medium text-stone-700">
             <a
               href="/#how-it-works"

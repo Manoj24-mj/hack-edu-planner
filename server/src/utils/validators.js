@@ -4,6 +4,32 @@ export const ALLOWED_PROJECT_STATUSES = ['Planned', 'In-Progress', 'Completed'];
 
 export const ALLOWED_SKILL_LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
 
+export const ALLOWED_MENTOR_MODES = [
+  'Career Guidance',
+  'Learning Assistant',
+  'Project Assistant',
+  'Interview Preparation'
+];
+
+export function isSafeHttpUrl(raw) {
+  if (typeof raw !== 'string') return false;
+  try {
+    const u = new URL(raw.trim());
+    return u.protocol === 'https:' || u.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export function sanitizePlainText(val, maxLen = 400) {
+  if (typeof val !== 'string') return '';
+  return val
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/<[^>]*>/g, '')
+    .trim()
+    .slice(0, maxLen);
+}
+
 export function isValidEmail(email) {
   return typeof email === 'string' && email.length <= 254 && EMAIL_REGEX.test(email.trim());
 }
@@ -55,5 +81,30 @@ export function whitelistProjectPayload(body) {
     coreFeatures: Array.isArray(body.coreFeatures) ? body.coreFeatures.slice(0, 10).map((f) => clampString(String(f), 200)) : [],
     stepByStepPlan: Array.isArray(body.stepByStepPlan) ? body.stepByStepPlan.slice(0, 10).map((s) => clampString(String(s), 260)) : [],
     possibleExtensions: Array.isArray(body.possibleExtensions) ? body.possibleExtensions.slice(0, 6).map((e) => clampString(String(e), 200)) : []
+  };
+}
+
+export function whitelistResourcePayload(body) {
+  if (!body || typeof body !== 'object') return null;
+  const id = clampString(body.id, 90);
+  const title = sanitizePlainText(body.title, 180);
+  const url = typeof body.url === 'string' ? body.url.trim().slice(0, 500) : '';
+  if (!id || !title || !isSafeHttpUrl(url)) return null;
+
+  return {
+    id,
+    title,
+    url,
+    platform: sanitizePlainText(body.platform || 'Resource', 50),
+    category: sanitizePlainText(body.category || 'Career Development', 60),
+    skill: sanitizePlainText(body.skill || 'General', 60),
+    difficulty: ['Beginner', 'Intermediate', 'Advanced'].includes(body.difficulty) ? body.difficulty : 'Beginner',
+    estimatedTime: sanitizePlainText(body.estimatedTime || 'Self-paced', 40),
+    pricingType: ['Free', 'Freemium', 'Paid', 'Verify on provider'].includes(body.pricingType)
+      ? body.pricingType
+      : 'Verify on provider',
+    description: sanitizePlainText(body.description || '', 450),
+    whyRecommended: sanitizePlainText(body.whyRecommended || '', 260),
+    sourceType: sanitizePlainText(body.sourceType || 'curated', 40)
   };
 }

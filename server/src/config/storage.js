@@ -369,5 +369,119 @@ export const Storage = {
     };
     await db.collection('contacts').insertOne(doc);
     return doc;
+  },
+
+  // Learning Hub: Saved & Recent Resources
+  async getSavedResources(userId) {
+    const db = getMongoDb();
+    if (!db) return FileStore.getSavedResources(userId);
+    return db.collection('savedResources').find({ userId }).sort({ savedAt: -1 }).toArray();
+  },
+
+  async saveResource(userId, resource) {
+    const db = getMongoDb();
+    if (!db) return FileStore.saveResource(userId, resource);
+    const existing = await db.collection('savedResources').findOne({ userId, id: resource.id });
+    if (existing) return existing;
+
+    const doc = {
+      ...resource,
+      userId,
+      completed: false,
+      addedToRoadmap: false,
+      savedAt: new Date().toISOString()
+    };
+    delete doc._id;
+    await db.collection('savedResources').insertOne(doc);
+    return doc;
+  },
+
+  async toggleResourceCompleted(userId, resourceId) {
+    const db = getMongoDb();
+    if (!db) return FileStore.toggleResourceCompleted(userId, resourceId);
+    const item = await db.collection('savedResources').findOne({ userId, id: resourceId });
+    if (!item) return null;
+
+    const nextCompleted = !item.completed;
+    await db.collection('savedResources').updateOne(
+      { userId, id: resourceId },
+      { $set: { completed: nextCompleted, updatedAt: new Date().toISOString() } }
+    );
+    if (nextCompleted) {
+      await this.logActivity(userId, {
+        refId: `res_done_${item.id}`,
+        type: 'resource',
+        title: `Completed resource: ${item.title}`,
+        minutes: 30
+      });
+    } else {
+      await this.removeActivityByRef(userId, `res_done_${item.id}`);
+    }
+    return db.collection('savedResources').findOne({ userId, id: resourceId });
+  },
+
+  async removeSavedResource(userId, resourceId) {
+    const db = getMongoDb();
+    if (!db) return FileStore.removeSavedResource(userId, resourceId);
+    await db.collection('savedResources').deleteOne({ userId, id: resourceId });
+    await this.removeActivityByRef(userId, `res_done_${resourceId}`);
+    return true;
+  },
+
+  async recordResourceView(userId, resource) {
+    const db = getMongoDb();
+    if (!db) return FileStore.recordResourceView(userId, resource);
+    const col = db.collection('recentResources');
+    await col.deleteMany({ userId, id: resource.id });
+    const doc = { ...resource, userId, viewedAt: new Date().toISOString() };
+    delete doc._id;
+    await col.insertOne(doc);
+    const latest = await col.find({ userId }).sort({ viewedAt: -1 }).limit(12).toArray();
+    if (latest.length === 12) {
+      const oldestKept = latest[11].viewedAt;
+      await col.deleteMany({ userId, viewedAt: { $lt: oldestKept } });
+    }
+    return latest;
+  },
+
+  async getRecentResources(userId) {
+    const db = getMongoDb();
+    if (!db) return FileStore.getRecentResources(userId);
+    return db.collection('recentResources').find({ userId }).sort({ viewedAt: -1 }).limit(12).toArray();
+  },
+
+  async addResourceToRoadmap(userId, resource) {
+    const db = getMongoDb();
+    if (!db) return FileStore.addResourceToRoadmap(userId, resource);
+    const roadmap = await db.collection('roadmaps').findOne({ userId });
+    if (!roadmap || !roadmap.phases?.length || !roadmap.phases[0].weeks?.length) {
+      return null;
+    }
+
+    const week1 = roadmap.phases[0].weeks[0];
+    week1.tasks = week1.tasks || [];
+    const taskId = `res_${resource.id}`.slice(0, 56);
+    if (!week1.tasks.some((t) => t.id === taskId)) {
+      week1.tasks.push({
+        id: taskId,
+        title: `Study: ${resource.title}`,
+        description: resource.whyRecommended || resource.description || `Complete ${resource.platform} resource for ${resource.skill}.`,
+        resource: `${resource.platform} • ${resource.url}`,
+        estimatedMinutes: 45,
+        completed: false
+      });
+    }
+
+    computeRoadmapStats(roadmap);
+    roadmap.updatedAt = new Date().toISOString();
+    await db.collection('roadmaps').replaceOne({ userId }, roadmap);
+
+    const saved = await this.saveResource(userId, resource);
+    await db.collection('savedResources').updateOne(
+      { userId, id: resource.id },
+      { $set: { addedToRoadmap: true } }
+    );
+    const updatedResource = await db.collection('savedResources').findOne({ userId, id: resource.id });
+    return { roadmap, savedResource: updatedResource };
   }
 };

@@ -26,6 +26,8 @@ import MissionsPage from './pages/MissionsPage.jsx';
 import ProjectsPage from './pages/ProjectsPage.jsx';
 import ProgressPage from './pages/ProgressPage.jsx';
 import MentorPage from './pages/MentorPage.jsx';
+import LearningHubPage from './pages/LearningHubPage.jsx';
+import IntegrationsPage from './pages/IntegrationsPage.jsx';
 
 const TAB_TO_PATH = {
   landing: '/',
@@ -33,10 +35,12 @@ const TAB_TO_PATH = {
   discovery: '/app/discovery',
   'skill-gap': '/app/skill-gap',
   roadmap: '/app/roadmap',
+  'learning-hub': '/app/learning-hub',
   mission: '/app/mission',
   projects: '/app/projects',
   progress: '/app/progress',
-  mentor: '/app/mentor'
+  mentor: '/app/mentor',
+  integrations: '/app/integrations'
 };
 
 const PATH_TO_TAB = {
@@ -45,10 +49,12 @@ const PATH_TO_TAB = {
   '/app/discovery': 'discovery',
   '/app/skill-gap': 'skill-gap',
   '/app/roadmap': 'roadmap',
+  '/app/learning-hub': 'learning-hub',
   '/app/mission': 'mission',
   '/app/projects': 'projects',
   '/app/progress': 'progress',
-  '/app/mentor': 'mentor'
+  '/app/mentor': 'mentor',
+  '/app/integrations': 'integrations'
 };
 
 const PUBLIC_PATHS = new Set([
@@ -108,10 +114,12 @@ const ROUTE_META = {
   '/app/discovery': { title: 'Career Discovery | PATHORA AI', robots: 'noindex, nofollow' },
   '/app/skill-gap': { title: 'Skill Gap Analysis | PATHORA AI', robots: 'noindex, nofollow' },
   '/app/roadmap': { title: 'Learning Roadmap | PATHORA AI', robots: 'noindex, nofollow' },
+  '/app/learning-hub': { title: 'Learning Hub & Ecosystem | PATHORA AI', robots: 'noindex, nofollow' },
   '/app/mission': { title: "Today's AI Mission | PATHORA AI", robots: 'noindex, nofollow' },
   '/app/projects': { title: 'Portfolio Projects | PATHORA AI', robots: 'noindex, nofollow' },
   '/app/progress': { title: 'Progress Analytics | PATHORA AI', robots: 'noindex, nofollow' },
   '/app/mentor': { title: 'AI Career Mentor | PATHORA AI', robots: 'noindex, nofollow' },
+  '/app/integrations': { title: 'Connected Integrations | PATHORA AI', robots: 'noindex, nofollow' },
   '404': {
     title: 'Page Not Found | PATHORA AI',
     description: 'The requested page could not be found on PATHORA AI.',
@@ -576,10 +584,12 @@ export default function App() {
                   onProfileUpdated={(p) => setProfile(p)}
                 />
               )}
+              {currentTab === 'learning-hub' && <LearningHubPage />}
               {currentTab === 'mission' && <MissionsPage onNavigate={handleNavigate} />}
               {currentTab === 'projects' && <ProjectsPage />}
               {currentTab === 'progress' && <ProgressPage onNavigate={handleNavigate} />}
               {currentTab === 'mentor' && <MentorPage user={user} isLiveAI={isLiveAI} />}
+              {currentTab === 'integrations' && <IntegrationsPage />}
             </main>
           </div>
         </div>

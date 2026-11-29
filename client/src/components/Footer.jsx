@@ -59,6 +59,15 @@ export default function Footer({ onNavigatePath }) {
               </li>
               <li>
                 <a
+                  href="/app/learning-hub"
+                  onClick={(e) => linkClick(e, '/app/learning-hub')}
+                  className="hover:text-blue-600 transition-colors"
+                >
+                  Learning Hub
+                </a>
+              </li>
+              <li>
+                <a
                   href="/app/mission"
                   onClick={(e) => linkClick(e, '/app/mission')}
                   className="hover:text-blue-600 transition-colors"

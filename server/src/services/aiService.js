@@ -1434,32 +1434,46 @@ Return strict JSON:
 // 6. AI CAREER MENTOR (Deeply Personalized Context)
 // ============================================================================
 
+export async function synthesizeTextWithGemini(prompt, systemInstruction = '') {
+  return callGemini(prompt, systemInstruction, false);
+}
+
 export async function getMentorResponse({
   userMessage,
   chatHistory = [],
   userProfile = {},
   roadmap = null,
   skillGap = null,
-  savedProjects = []
+  savedProjects = [],
+  savedResources = [],
+  mode = 'Career Guidance'
 }) {
   const {
     name = 'Student',
+    education = 'Undergraduate',
+    semester = '',
+    interests = [],
     targetCareer = 'Full Stack Developer',
     skills = [],
     degree = 'Computer Science',
     branch = '',
+    dailyHours = 2,
     weeklyHours = 10,
     currentStreak = 0,
     readinessScore = 0
   } = userProfile;
 
-  // Gather real next roadmap tasks & missing skills
+  // Gather real next & completed roadmap tasks + missing skills (strictly sanitized educational metadata)
   const nextTasks = [];
+  let completedCount = 0;
+  let totalCount = 0;
   if (roadmap?.phases) {
     for (const p of roadmap.phases) {
       for (const w of p.weeks || []) {
         for (const t of w.tasks || []) {
-          if (!t.completed && nextTasks.length < 3) nextTasks.push(t.title);
+          totalCount++;
+          if (t.completed) completedCount++;
+          else if (nextTasks.length < 3) nextTasks.push(t.title);
         }
       }
     }
@@ -1467,22 +1481,34 @@ export async function getMentorResponse({
   const missingNames = (skillGap?.missingSkills || []).map((s) => s.name);
   const developingNames = (skillGap?.developingSkills || []).map((s) => s.name);
 
+  const modeDirectives = {
+    'Career Guidance': 'Focus on specialization fit, career direction trade-offs, and bridging critical skill gaps.',
+    'Learning Assistant': 'Explain technical concepts clearly with concrete study steps, official docs, and practice exercises.',
+    'Project Assistant': 'Give architecture feedback, MVP scoping, database schema advice, and portfolio storytelling improvements.',
+    'Interview Preparation': 'Simulate targeted technical interview questions, core system/coding drills, and STAR behavioral framing.'
+  };
+
   const contextInstruction = `
-You are PATHORA AI Career Mentor — an insightful, senior engineering mentor guiding ${name}.
-Live Student Context:
-- Academic: ${degree} ${branch ? `(${branch})` : ''}
+You are PATHORA AI Career Mentor operating in [${mode}] mode — guiding ${name}.
+Mode Directive: ${modeDirectives[mode] || modeDirectives['Career Guidance']}
+
+Non-PII Learning Context (strictly scoped):
+- Academic: ${education}, ${degree}${branch ? ` (${branch})` : ''}${semester ? `, ${semester}` : ''}
+- Interests: ${interests.slice(0, 6).join(', ') || 'General computing'}
 - Target Career: ${targetCareer}
 - Readiness Score: ${readinessScore}%
-- Weekly Availability: ${weeklyHours}h/week | Current Streak: ${currentStreak} days
-- Current Skills: ${skills.map((s) => `${s.name} (${s.level})`).join(', ') || 'None entered yet'}
+- Schedule: ${dailyHours}h/day, ${weeklyHours}h/week | Streak: ${currentStreak} days
+- Current Skills: ${skills.slice(0, 15).map((s) => `${s.name} (${s.level})`).join(', ') || 'None entered yet'}
 - Missing Priority Skills: ${missingNames.join(', ') || 'None'}
 - Developing Skills: ${developingNames.join(', ') || 'None'}
-- Next Pending Roadmap Tasks: ${nextTasks.join(' | ') || 'Roadmap ready'}
-- Saved Portfolio Projects: ${savedProjects.map((p) => `${p.name} (${p.status})`).join(', ') || 'None saved yet'}
+- Roadmap Completion: ${completedCount}/${totalCount} tasks | Next Pending: ${nextTasks.join(' | ') || 'Roadmap ready'}
+- Saved Projects: ${savedProjects.slice(0, 6).map((p) => `${p.name} (${p.status})`).join(', ') || 'None saved yet'}
+- Saved Learning Hub Resources: ${savedResources.slice(0, 6).map((r) => `${r.title} (${r.completed ? 'Completed' : 'Saved'})`).join(', ') || 'None saved yet'}
 
 Rules:
-- Give concrete, tailored advice citing their actual missing skills, next roadmap tasks, or projects above.
-- Keep responses concise, structured, and genuinely helpful (no generic fluff).
+- Never fabricate external URLs, private salary data, or completed metrics.
+- Reference their concrete skills, gaps, next roadmap tasks, or projects above.
+- Keep responses concise, structured, and immediately actionable.
 `;
 
   const conversationText = chatHistory
@@ -1490,72 +1516,113 @@ Rules:
     .map((m) => `${m.role === 'user' ? 'Student' : 'Pathora Mentor'}: ${m.content}`)
     .join('\n');
 
-  const fullPrompt = `${conversationText}\nStudent: ${userMessage}\nPathora Mentor:`;
+  const fullPrompt = `${conversationText}\nStudent (${mode}): ${userMessage}\nPathora Mentor:`;
+
+  const topMissing = missingNames[0] || developingNames[0] || 'core architecture';
+  const suggestedResources = buildQuickMentorResources(targetCareer, missingNames, mode);
 
   const liveResult = await callGemini(fullPrompt, contextInstruction, false);
   if (liveResult && typeof liveResult === 'string' && liveResult.trim().length > 0) {
     return {
       reply: liveResult.trim(),
+      mode,
+      suggestedResources,
       isDemoMode: false,
+      notice: `Live Response: Google Gemini 2.0 Flash (${mode} mode).`,
       timestamp: new Date().toISOString()
     };
   }
 
-  // Personalized Context-Aware Demo Mode Mentor
+  // Personalized Context-Aware Adaptive Demo Mode Mentor
   const lowerMsg = userMessage.toLowerCase();
-  const topMissing = missingNames[0] || developingNames[0] || 'core architecture';
   const nextTask = nextTasks[0] || `your Phase 1 milestone for ${targetCareer}`;
   let reply = '';
 
-  if (lowerMsg.includes('next') || lowerMsg.includes('learn')) {
-    reply = `Based on your current **${readinessScore}% readiness** for **${targetCareer}**, your highest-leverage next move is closing your gap in **${topMissing}**.
+  if (mode === 'Learning Assistant' || lowerMsg.includes('explain') || lowerMsg.includes('study plan')) {
+    reply = `**[Learning Assistant • ${targetCareer}]** Focus your next study block on **${topMissing}** (${weeklyHours}h/week available):
 
-**Immediate action plan:**
-1. **Next Roadmap Step:** Tackle *"${nextTask}"* in your Personalized Roadmap.
-2. **Targeted Skill Gap:** ${skillGap?.missingSkills?.[0]?.recommendation || `Focus on practical implementation drills in ${topMissing} rather than passive video lectures.`}
-3. **Today's Mission:** Complete your 3 calibrated tasks under **Today's Mission** to build momentum within your ${weeklyHours}h/week schedule.`;
+1. **Core Concept First:** Break **${topMissing}** into working fundamentals rather than memorizing syntax. Map inputs, state transitions, and failure modes first.
+2. **Next Roadmap Action:** Execute *"${nextTask}"* (${completedCount}/${totalCount} tasks finished so far).
+3. **Recommended Resource:** Open the curated docs linked below and save one into your Roadmap via the button below.`;
+  } else if (mode === 'Project Assistant' || lowerMsg.includes('project') || lowerMsg.includes('build') || lowerMsg.includes('portfolio')) {
+    const recProjects = PROJECT_LIBRARY[targetCareer] || PROJECT_LIBRARY['Full Stack Developer'];
+    const bestProj = recProjects[skills.length >= 3 ? 1 : 0];
+    reply = `**[Project Assistant • ${targetCareer}]** Skip generic to-do clones and build **${bestProj.name}** (${bestProj.tier} Tier):
+
+* **Why it stands out:** ${bestProj.problemStatement}
+* **Stack:** ${bestProj.techStack.join(', ')}
+* **First concrete milestone:** ${bestProj.stepByStepPlan[0]}
+
+You can track this in **Projects** or explore live open-source implementations in **Learning Hub → GitHub Repos**.`;
+  } else if (mode === 'Interview Preparation' || lowerMsg.includes('interview')) {
+    reply = `**[Interview Preparation • ${targetCareer}]** From your current **${readinessScore}% readiness**, structure prep around your real profile:
+
+1. **Defend Your Stack:** Expect deep follow-ups on **${skills[0]?.name || topMissing}** — explain architecture trade-offs, bottlenecks, and security assumptions.
+2. **Close Gap Risk:** Expect screening questions targeting **${missingNames[0] || topMissing}** and **${missingNames[1] || developingNames[0] || 'system design'}**.
+3. **Proof Story:** Prepare a 2-minute breakdown of ${savedProjects[0]?.name ? `**${savedProjects[0].name}**` : 'a portfolio build'}: problem → schema/API design → bug caught in testing.`;
+  } else if (lowerMsg.includes('next') || lowerMsg.includes('learn')) {
+    reply = `Based on your **${readinessScore}% readiness** for **${targetCareer}** (${completedCount}/${totalCount} roadmap tasks finished), your highest-leverage move is closing **${topMissing}**:
+
+1. **Next Roadmap Step:** Tackle *"${nextTask}"*.
+2. **Targeted Skill Gap:** ${skillGap?.missingSkills?.[0]?.recommendation || `Focus on practical implementation drills in ${topMissing}.`}
+3. **Daily Execution:** Complete today's 3 tasks under **Today's Mission** (${dailyHours}h/day budget).`;
   } else if (lowerMsg.includes('missing') || lowerMsg.includes('gap') || lowerMsg.includes('why')) {
     reply = `Here is why your Skill Gap Analysis highlighted **${missingNames.slice(0, 3).join(', ') || topMissing}** for **${targetCareer}**:
 
 ${(skillGap?.missingSkills || []).slice(0, 3).map((s) => `* **${s.name}** (${s.priority} Priority): ${s.whyItMatters}`).join('\n') || `* **${topMissing}**: Directly evaluated in technical screens and daily production workflows.`}
 
-You already have a base in **${skills.slice(0, 3).map((s) => s.name).join(', ') || 'your core fundamentals'}**, so bridging these specific gaps will push your readiness above 75%.`;
-  } else if (lowerMsg.includes('project') || lowerMsg.includes('build') || lowerMsg.includes('portfolio')) {
-    const recProjects = PROJECT_LIBRARY[targetCareer] || PROJECT_LIBRARY['Full Stack Developer'];
-    const bestProj = recProjects[skills.length >= 3 ? 1 : 0];
-    reply = `For your current skill set targeting **${targetCareer}**, skip generic to-do clones and build **${bestProj.name}** (${bestProj.tier} Tier):
-
-* **Why it stands out:** ${bestProj.problemStatement}
-* **Stack:** ${bestProj.techStack.join(', ')}
-* **First step today:** ${bestProj.stepByStepPlan[0]}
-
-You can save this directly to your portfolio plan and view all implementation steps in the **Projects** tab.`;
-  } else if (lowerMsg.includes('interview')) {
-    reply = `To prepare effectively for **${targetCareer}** interviews from your current ${readinessScore}% readiness:
-
-1. **Master the "Why" behind your stack:** Be ready to explain trade-offs in **${skills[0]?.name || topMissing}** and **${missingNames[0] || 'system design'}**.
-2. **Build proof-of-work stories:** Prepare a 2-minute breakdown of ${savedProjects[0]?.name ? `your saved project **${savedProjects[0].name}**` : 'a portfolio capstone'} covering: problem -> architecture decision -> edge case solved.
-3. **Daily consistency:** Practice 1 core problem + 1 conceptual explanation inside **Today's Mission** rather than cramming.`;
+You already have footing in **${skills.slice(0, 3).map((s) => s.name).join(', ') || 'fundamentals'}**; closing these gaps raises readiness above 75%.`;
   } else if (lowerMsg.includes('schedule') || lowerMsg.includes('behind') || lowerMsg.includes('missed') || lowerMsg.includes('adjust')) {
-    reply = `Missing a few days happens to every student—especially during exams. Don't restart from scratch:
+    reply = `Missing a few study days is normal — adapt instead of restarting:
 
-1. **Scale down temporarily:** Open **Roadmap -> Adjust Time & Pace** and set your weekly commitment to 5–7 hours until exams clear.
-2. **Protect momentum with 1 Quick Win:** Open **Today's Mission** and finish just Task 1 (~20 mins) so your study habit stays alive.
-3. **Resume cleanly:** Your next pending milestone is *"${nextTask}"*—pick up right there without guilt.`;
+1. **Adjust Weekly Pace:** Open **Roadmap → Adjust Time & Pace** and calibrate down temporarily around exams.
+2. **Protect Streak with Quick Win:** Finish Task 1 under **Today's Mission** (~25 mins).
+3. **Resume Cleanly:** Continue right from *"${nextTask}"*.`;
   } else {
-    reply = `Great question, ${name}. Looking at your profile (**${degree}** targeting **${targetCareer}**, currently at **${readinessScore}% readiness**):
+    reply = `Great question, ${name}. In **${mode}** mode for **${targetCareer}** (**${readinessScore}% readiness**, ${degree}):
 
 * **Immediate focus:** ${nextTask}
-* **Priority gap to watch:** ${topMissing}${missingNames.length > 1 ? ` and ${missingNames[1]}` : ''}
-* **Portfolio status:** ${savedProjects.length > 0 ? `You have ${savedProjects.length} project(s) in your plan (${savedProjects[0].name}).` : 'Save one Beginner or Intermediate project from the Projects tab to anchor your learning.'}
+* **Priority gap:** ${topMissing}${missingNames.length > 1 ? ` & ${missingNames[1]}` : ''}
+* **Ecosystem progress:** ${savedProjects.length} saved project(s), ${savedResources.length} Learning Hub resource(s) saved.
 
-Ask me to break down a concept in **${topMissing}**, review your interview plan, or adjust your weekly hours.`;
+Switch mentor modes above anytime or save one of the curated resources below straight to your Learning Hub.`;
   }
 
   return {
     reply,
+    mode,
+    suggestedResources,
     isDemoMode: true,
-    notice: 'Demo Mode: Personalized responses generated from your live profile, gaps, and roadmap state.',
+    notice: `Adaptive Demo Mode (${mode}): Generated locally from your profile, gaps, and roadmap without Gemini API key.`,
     timestamp: new Date().toISOString()
   };
+}
+
+function buildQuickMentorResources(targetCareer, missingNames, mode) {
+  const focus = missingNames[0] || targetCareer || 'Software Engineering';
+  const slug = encodeURIComponent(`${focus} ${mode === 'Interview Preparation' ? 'interview prep' : 'tutorial documentation'}`);
+  return [
+    {
+      id: `mnt_mdn_${focus.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14) || 'docs'}`,
+      title: `${focus} — Official & Reference Docs Search`,
+      platform: 'MDN / Official Docs',
+      url: `https://developer.mozilla.org/en-US/search?q=${encodeURIComponent(focus)}`,
+      skill: focus,
+      difficulty: 'Beginner',
+      pricingType: 'Free',
+      category: 'Career Development',
+      whyRecommended: `Recommended in ${mode} mode to strengthen ${focus}.`
+    },
+    {
+      id: `mnt_gh_${focus.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14) || 'repo'}`,
+      title: `Explore Open-Source ${focus} Repos on GitHub`,
+      platform: 'GitHub',
+      url: `https://github.com/search?q=${slug}&type=repositories`,
+      skill: focus,
+      difficulty: 'Intermediate',
+      pricingType: 'Free',
+      category: 'Career Development',
+      whyRecommended: `Inspect real production code and starter repositories for ${targetCareer}.`
+    }
+  ];
 }

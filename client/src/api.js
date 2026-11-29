@@ -220,11 +220,89 @@ export const api = {
     return request('/chat/history');
   },
 
-  async sendChatMessage(message) {
+  async sendChatMessage(message, mode = 'Career Guidance') {
     return request('/chat/send', {
       method: 'POST',
-      body: JSON.stringify({ message })
+      body: JSON.stringify({ message, mode })
     });
+  },
+
+  // Learning Hub & Ecosystem Integrations
+  async getLearningHubFeed(params = {}) {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set('q', params.q);
+    if (params.category && params.category !== 'All') qs.set('category', params.category);
+    if (params.difficulty && params.difficulty !== 'All') qs.set('difficulty', params.difficulty);
+    if (params.platform && params.platform !== 'All') qs.set('platform', params.platform);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return request(`/learning-hub/feed${suffix}`);
+  },
+
+  async searchYouTube(params = {}) {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set('q', params.q);
+    if (params.skill) qs.set('skill', params.skill);
+    return request(`/learning-hub/youtube?${qs.toString()}`);
+  },
+
+  async searchGitHub(params = {}) {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set('q', params.q);
+    if (params.skill) qs.set('skill', params.skill);
+    if (params.difficulty && params.difficulty !== 'All') qs.set('difficulty', params.difficulty);
+    return request(`/learning-hub/github?${qs.toString()}`);
+  },
+
+  async researchLearningTopic(query) {
+    return request('/learning-hub/research', {
+      method: 'POST',
+      body: JSON.stringify({ query })
+    });
+  },
+
+  async findOpportunities(params = {}) {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v && v !== 'All') qs.set(k, v);
+    });
+    return request(`/learning-hub/opportunities?${qs.toString()}`);
+  },
+
+  async saveLearningResource(resource) {
+    return request('/learning-hub/save', {
+      method: 'POST',
+      body: JSON.stringify(resource)
+    });
+  },
+
+  async toggleLearningResourceCompleted(resourceId) {
+    return request(`/learning-hub/saved/${encodeURIComponent(resourceId)}/toggle`, {
+      method: 'POST'
+    });
+  },
+
+  async removeSavedLearningResource(resourceId) {
+    return request(`/learning-hub/saved/${encodeURIComponent(resourceId)}`, {
+      method: 'DELETE'
+    });
+  },
+
+  async addLearningResourceToRoadmap(resource) {
+    return request(`/learning-hub/saved/${encodeURIComponent(resource.id)}/add-to-roadmap`, {
+      method: 'POST',
+      body: JSON.stringify(resource)
+    });
+  },
+
+  async recordResourceView(resource) {
+    return request('/learning-hub/view', {
+      method: 'POST',
+      body: JSON.stringify(resource)
+    });
+  },
+
+  async getIntegrationsStatus() {
+    return request('/integrations/status');
   },
 
   // Public Contact Inquiry

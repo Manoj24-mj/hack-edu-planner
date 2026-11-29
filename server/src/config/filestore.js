@@ -18,6 +18,8 @@ const defaultState = {
   profiles: [],
   roadmaps: [],
   savedProjects: [],
+  savedResources: [],
+  recentResources: [],
   missions: [],
   chats: [],
   activityLogs: [],
@@ -441,5 +443,123 @@ export const FileStore = {
     db.contacts.push(entry);
     writeDb(db);
     return entry;
+  },
+
+  // Learning Hub: Saved & Recent Resources
+  getSavedResources(userId) {
+    const db = readDb();
+    return (db.savedResources || []).filter((r) => r.userId === userId);
+  },
+
+  saveResource(userId, resource) {
+    const db = readDb();
+    db.savedResources = db.savedResources || [];
+    const existing = db.savedResources.find((r) => r.userId === userId && r.id === resource.id);
+    if (existing) return existing;
+
+    const entry = {
+      ...resource,
+      userId,
+      completed: false,
+      addedToRoadmap: false,
+      savedAt: new Date().toISOString()
+    };
+    db.savedResources.push(entry);
+    writeDb(db);
+    return entry;
+  },
+
+  toggleResourceCompleted(userId, resourceId) {
+    const db = readDb();
+    db.savedResources = db.savedResources || [];
+    const item = db.savedResources.find((r) => r.userId === userId && r.id === resourceId);
+    if (!item) return null;
+
+    item.completed = !item.completed;
+    item.updatedAt = new Date().toISOString();
+    writeDb(db);
+
+    if (item.completed) {
+      this.logActivity(userId, {
+        refId: `res_done_${item.id}`,
+        type: 'resource',
+        title: `Completed resource: ${item.title}`,
+        minutes: 30
+      });
+    } else {
+      this.removeActivityByRef(userId, `res_done_${item.id}`);
+    }
+    return item;
+  },
+
+  removeSavedResource(userId, resourceId) {
+    const db = readDb();
+    db.savedResources = (db.savedResources || []).filter((r) => !(r.userId === userId && r.id === resourceId));
+    writeDb(db);
+    this.removeActivityByRef(userId, `res_done_${resourceId}`);
+    return true;
+  },
+
+  recordResourceView(userId, resource) {
+    const db = readDb();
+    db.recentResources = (db.recentResources || []).filter((r) => !(r.userId === userId && r.id === resource.id));
+    db.recentResources.unshift({
+      ...resource,
+      userId,
+      viewedAt: new Date().toISOString()
+    });
+    const mine = db.recentResources.filter((r) => r.userId === userId).slice(0, 12);
+    const others = db.recentResources.filter((r) => r.userId !== userId);
+    db.recentResources = [...mine, ...others];
+    writeDb(db);
+    return mine;
+  },
+
+  getRecentResources(userId) {
+    const db = readDb();
+    return (db.recentResources || []).filter((r) => r.userId === userId).slice(0, 12);
+  },
+
+  addResourceToRoadmap(userId, resource) {
+    const db = readDb();
+    const roadmap = db.roadmaps.find((r) => r.userId === userId);
+    if (!roadmap || !roadmap.phases?.length || !roadmap.phases[0].weeks?.length) {
+      return null;
+    }
+
+    const week1 = roadmap.phases[0].weeks[0];
+    week1.tasks = week1.tasks || [];
+    const taskId = `res_${resource.id}`.slice(0, 56);
+    if (!week1.tasks.some((t) => t.id === taskId)) {
+      week1.tasks.push({
+        id: taskId,
+        title: `Study: ${resource.title}`,
+        description: resource.whyRecommended || resource.description || `Complete ${resource.platform} resource for ${resource.skill}.`,
+        resource: `${resource.platform} • ${resource.url}`,
+        estimatedMinutes: 45,
+        completed: false
+      });
+    }
+
+    computeRoadmapStats(roadmap);
+    roadmap.updatedAt = new Date().toISOString();
+
+    db.savedResources = db.savedResources || [];
+    let saved = db.savedResources.find((r) => r.userId === userId && r.id === resource.id);
+    if (!saved) {
+      saved = {
+        ...resource,
+        userId,
+        completed: false,
+        addedToRoadmap: true,
+        savedAt: new Date().toISOString()
+      };
+      db.savedResources.push(saved);
+    } else {
+      saved.addedToRoadmap = true;
+    }
+
+    writeDb(db);
+    return { roadmap, savedResource: saved };
   }
 };

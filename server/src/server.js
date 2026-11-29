@@ -19,6 +19,8 @@ import projectRoutes from './routes/projectRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
 import progressRoutes from './routes/progressRoutes.js';
 import contactRoutes from './routes/contactRoutes.js';
+import learningHubRoutes from './routes/learningHubRoutes.js';
+import integrationsRoutes from './routes/integrationsRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -68,6 +70,8 @@ export function createApp() {
   app.use('/api/chat', chatRoutes);
   app.use('/api/progress', progressRoutes);
   app.use('/api/contact', contactRoutes);
+  app.use('/api/learning-hub', learningHubRoutes);
+  app.use('/api/integrations', integrationsRoutes);
 
   // System Health Check & AI Mode Status
   app.get('/api/health', (req, res) => {
