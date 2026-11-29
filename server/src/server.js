@@ -8,6 +8,7 @@ import { connectDB, closeDB, getIsMongoConnected } from './config/db.js';
 import { securityHeaders, sanitizeInputs } from './middleware/security.js';
 import { apiLimiter } from './middleware/rateLimit.js';
 import { isLiveAIConfigured } from './services/aiService.js';
+import { redactSecrets } from './utils/validators.js';
 
 // Route imports
 import authRoutes from './routes/authRoutes.js';
@@ -113,7 +114,7 @@ export function createApp() {
     if (err.message === 'Origin not allowed by CORS policy') {
       return res.status(403).json({ success: false, message: 'CORS policy: origin not allowed' });
     }
-    console.error('Unhandled server error:', err.message);
+    console.error('Unhandled server error:', redactSecrets(err.message));
     res.status(500).json({ success: false, message: 'Internal server error' });
   });
 

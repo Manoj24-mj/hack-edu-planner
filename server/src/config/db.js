@@ -1,5 +1,6 @@
 import { MongoClient } from 'mongodb';
 import { ENV } from './env.js';
+import { redactSecrets } from '../utils/validators.js';
 
 let client = null;
 let mongoDb = null;
@@ -51,7 +52,7 @@ export async function connectDB() {
     console.log(`MongoDB connected cleanly (database: ${mongoDb.databaseName})`);
     return true;
   } catch (err) {
-    console.error(`MongoDB connection warning: ${err.message}`);
+    console.error(`MongoDB connection warning: ${redactSecrets(err.message)}`);
     if (client) {
       try {
         await client.close();

@@ -108,3 +108,15 @@ export function whitelistResourcePayload(body) {
     sourceType: sanitizePlainText(body.sourceType || 'curated', 40)
   };
 }
+
+export function redactSecrets(val) {
+  if (!val) return '';
+  const str = typeof val === 'string' ? val : (val.message || String(val));
+  return str
+    .replace(/mongodb(?:\+srv)?:\/\/[^:]+:[^@]+@/gi, 'mongodb+srv://[REDACTED_USER]:[REDACTED_AUTH]@')
+    .replace(/AIza[0-9A-Za-z-_]{35}/g, '[REDACTED_GOOGLE_KEY]')
+    .replace(/AQ\.[0-9A-Za-z-_]{40,}/g, '[REDACTED_GEMINI_KEY]')
+    .replace(/Bearer\s+[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]+\.?[A-Za-z0-9-_.+/=]*/gi, 'Bearer [REDACTED_JWT]')
+    .replace(/ghp_[0-9A-Za-z]{36}/g, '[REDACTED_GITHUB_TOKEN]')
+    .replace(/tvly-[0-9A-Za-z]{32}/g, '[REDACTED_TAVILY_KEY]');
+}

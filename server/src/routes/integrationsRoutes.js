@@ -17,12 +17,12 @@ router.get('/status', authenticateToken, (req, res) => {
   const integrations = [
     {
       id: 'gemini',
-      name: 'Google Gemini 2.0 Flash',
+      name: ENV.GEMINI_MODEL ? `Google Gemini (${ENV.GEMINI_MODEL})` : 'Google Gemini AI',
       category: 'Generative AI Engine',
-      status: liveGemini ? 'Connected' : 'Fallback Active',
+      status: liveGemini ? 'Configured (Active)' : 'Fallback Active',
       statusTone: liveGemini ? 'emerald' : 'amber',
       description: liveGemini
-        ? 'Live AI mentor, career personalization, and research synthesis running server-side via x-goog-api-key header.'
+        ? 'GEMINI_API_KEY is configured on the backend. Live generative mentor queries run server-side with automatic fallback to the Adaptive Career Engine on timeouts.'
         : 'GEMINI_API_KEY is not configured on the server; Pathora runs cleanly on its deterministic Adaptive Career Engine.',
       privacyNote: 'Receives only scoped educational profile, skill gaps, and chat prompt (never passwords, emails, or JWTs).',
       adminEnvVar: 'GEMINI_API_KEY'
