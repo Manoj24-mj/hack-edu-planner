@@ -31,6 +31,8 @@ router.post('/send', authenticateToken, aiLimiter, async (req, res) => {
 
     const rawMode = clampString(req.body.mode, 40);
     const mode = ALLOWED_MENTOR_MODES.includes(rawMode) ? rawMode : 'Career Guidance';
+    const rawLang = clampString(req.body.language, 30);
+    const language = rawLang || 'English';
 
     const [user, profileData, roadmap, savedProjects, savedResources, previousChats, currentStreak] = await Promise.all([
       Storage.findUserById(req.user.id),
@@ -47,6 +49,7 @@ router.post('/send', authenticateToken, aiLimiter, async (req, res) => {
     const userMsgEntry = await Storage.addChatMessage(req.user.id, {
       role: 'user',
       mode,
+      language,
       content: cleanMessage
     });
 
@@ -78,12 +81,14 @@ router.post('/send', authenticateToken, aiLimiter, async (req, res) => {
       skillGap,
       savedProjects,
       savedResources,
-      mode
+      mode,
+      language
     });
 
     const assistantMsgEntry = await Storage.addChatMessage(req.user.id, {
       role: 'assistant',
       mode: mentorResponse.mode,
+      language: mentorResponse.language || language,
       content: mentorResponse.reply,
       suggestedResources: mentorResponse.suggestedResources || [],
       isDemoMode: mentorResponse.isDemoMode,

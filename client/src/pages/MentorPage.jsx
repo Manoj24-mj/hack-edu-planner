@@ -5,7 +5,9 @@ import {
   User,
   Bookmark,
   ExternalLink,
-  Plus
+  Plus,
+  Globe,
+  Sparkles
 } from 'lucide-react';
 import { api } from '../api.js';
 import AiDisclaimerNote from '../components/AiDisclaimerNote.jsx';
@@ -15,6 +17,17 @@ const MENTOR_MODES = [
   { id: 'Learning Assistant', label: 'Learning Assistant' },
   { id: 'Project Assistant', label: 'Project Assistant' },
   { id: 'Interview Preparation', label: 'Interview Prep' }
+];
+
+const SUPPORTED_LANGUAGES = [
+  { id: 'English', label: 'English', flag: '🇬🇧' },
+  { id: 'Hinglish', label: 'Hinglish', flag: '🇮🇳' },
+  { id: 'Hindi', label: 'हिंदी', flag: '🇮🇳' },
+  { id: 'Telugu', label: 'తెలుగు', flag: '🇮🇳' },
+  { id: 'Tamil', label: 'தமிழ்', flag: '🇮🇳' },
+  { id: 'Spanish', label: 'Español', flag: '🇪🇸' },
+  { id: 'French', label: 'Français', flag: '🇫🇷' },
+  { id: 'German', label: 'Deutsch', flag: '🇩🇪' }
 ];
 
 const QUICK_PROMPTS = [
@@ -27,37 +40,84 @@ const QUICK_PROMPTS = [
 ];
 
 function FormattedText({ text }) {
-  const lines = String(text || '').split('\n');
+  const content = String(text || '');
+  const blocks = content.split(/(```[\s\S]*?```)/g);
+
   return (
-    <div className="space-y-1.5">
-      {lines.map((rawLine, i) => {
-        if (!rawLine.trim()) return <div key={i} className="h-1" />;
-        const bulletMatch = rawLine.match(/^\s*[-*•]\s+(.*)$/);
-        const line = bulletMatch ? bulletMatch[1] : rawLine;
-        const parts = line.split(/(\*\*[^*]+\*\*|\*(?!\s)[^*]+\*)/g);
+    <div className="space-y-2 text-xs md:text-sm text-slate-800">
+      {blocks.map((block, bIdx) => {
+        if (block.startsWith('```') && block.endsWith('```')) {
+          const rawLines = block.slice(3, -3).trim().split('\n');
+          const lang = rawLines[0].match(/^[a-z0-9_-]+$/i) ? rawLines[0] : '';
+          const code = lang ? rawLines.slice(1).join('\n') : rawLines.join('\n');
+          return (
+            <div
+              key={bIdx}
+              className="my-2 rounded-lg bg-slate-900 text-slate-100 p-3 font-mono text-[11px] overflow-x-auto border border-slate-800"
+            >
+              {lang && (
+                <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1 font-sans font-semibold">
+                  {lang}
+                </div>
+              )}
+              <pre className="whitespace-pre font-mono leading-relaxed">{code}</pre>
+            </div>
+          );
+        }
+
+        const lines = block.split('\n');
         return (
-          <p key={i} className={`leading-relaxed ${bulletMatch ? 'pl-3 flex items-start gap-2' : ''}`}>
-            {bulletMatch && <span className="text-blue-600 font-bold shrink-0">•</span>}
-            <span>
-              {parts.map((part, pIdx) => {
-                if (part.startsWith('**') && part.endsWith('**')) {
-                  return (
-                    <strong key={pIdx} className="font-semibold">
-                      {part.slice(2, -2)}
-                    </strong>
-                  );
-                }
-                if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
-                  return (
-                    <em key={pIdx} className="italic">
-                      {part.slice(1, -1)}
-                    </em>
-                  );
-                }
-                return <span key={pIdx}>{part}</span>;
-              })}
-            </span>
-          </p>
+          <div key={bIdx} className="space-y-1.5">
+            {lines.map((rawLine, i) => {
+              if (!rawLine.trim()) return <div key={i} className="h-1" />;
+
+              const bulletMatch = rawLine.match(/^\s*[-*•]\s+(.*)$/);
+              const numMatch = rawLine.match(/^\s*(\d+\.)\s+(.*)$/);
+              const isItem = Boolean(bulletMatch || numMatch);
+              const line = bulletMatch ? bulletMatch[1] : numMatch ? numMatch[2] : rawLine;
+
+              const parts = line.split(/(`[^`]+`|\*\*[^*]+\*\*|\*(?!\s)[^*]+\*)/g);
+              return (
+                <p key={i} className={`leading-relaxed ${isItem ? 'pl-3 flex items-start gap-2' : ''}`}>
+                  {bulletMatch && <span className="text-blue-600 font-bold shrink-0">•</span>}
+                  {numMatch && (
+                    <span className="text-blue-600 font-semibold shrink-0 font-mono text-[11px]">
+                      {numMatch[1]}
+                    </span>
+                  )}
+                  <span>
+                    {parts.map((part, pIdx) => {
+                      if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+                        return (
+                          <code
+                            key={pIdx}
+                            className="px-1.5 py-0.5 rounded bg-stone-100 text-blue-700 font-mono text-[11px] border border-stone-200"
+                          >
+                            {part.slice(1, -1)}
+                          </code>
+                        );
+                      }
+                      if (part.startsWith('**') && part.endsWith('**')) {
+                        return (
+                          <strong key={pIdx} className="font-semibold text-slate-900">
+                            {part.slice(2, -2)}
+                          </strong>
+                        );
+                      }
+                      if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+                        return (
+                          <em key={pIdx} className="italic text-slate-700">
+                            {part.slice(1, -1)}
+                          </em>
+                        );
+                      }
+                      return <span key={pIdx}>{part}</span>;
+                    })}
+                  </span>
+                </p>
+              );
+            })}
+          </div>
         );
       })}
     </div>
@@ -67,6 +127,7 @@ function FormattedText({ text }) {
 export default function MentorPage({ user, isLiveAI = false }) {
   const [messages, setMessages] = useState([]);
   const [mode, setMode] = useState('Career Guidance');
+  const [language, setLanguage] = useState(() => localStorage.getItem('pathora_mentor_lang') || 'English');
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [profile, setProfile] = useState(null);
@@ -78,6 +139,12 @@ export default function MentorPage({ user, isLiveAI = false }) {
   const notify = (msg) => {
     setActionMsg(msg);
     setTimeout(() => setActionMsg(''), 3000);
+  };
+
+  const handleLanguageChange = (newLang) => {
+    setLanguage(newLang);
+    localStorage.setItem('pathora_mentor_lang', newLang);
+    notify(`Mentor language set to ${newLang}`);
   };
 
   const scrollToBottom = () => {
@@ -112,13 +179,16 @@ export default function MentorPage({ user, isLiveAI = false }) {
             {
               role: 'assistant',
               mode: 'Career Guidance',
+              language,
               isDemoMode: !isLiveAI,
-              content: `Hi ${user?.name || 'there'}. I have your live workspace loaded:
-• **Target Career:** ${prof.targetCareer || 'Exploring options'}
-• **Readiness:** ${gapRes?.readinessScore || 0}%
-• **Roadmap Progress:** ${sumRes?.roadmapProgress || 0}% (${sumRes?.completedTasksCount || 0}/${sumRes?.totalTasksCount || 0} tasks)
+              content: `Hey ${user?.name || 'there'}! 👋 I'm your AI career mentor.
 
-Choose a mentor mode above or ask what to study, build, or review next.`,
+I've got your workspace loaded:
+• **Target Career:** ${prof.targetCareer || 'Exploring options'}
+• **Current Readiness:** ${gapRes?.readinessScore || 0}%
+• **Roadmap:** ${sumRes?.roadmapProgress || 0}% completed (${sumRes?.completedTasksCount || 0}/${sumRes?.totalTasksCount || 0} tasks)
+
+What's on your mind today? Whether you want to know what to study next, need architecture advice on a project, or want to practice for technical interviews, I'm here to help!`,
               createdAt: new Date().toISOString()
             }
           ]);
@@ -143,12 +213,12 @@ Choose a mentor mode above or ask what to study, build, or review next.`,
     setInput('');
     setMessages((prev) => [
       ...prev,
-      { role: 'user', mode, content: text, createdAt: new Date().toISOString() }
+      { role: 'user', mode, language, content: text, createdAt: new Date().toISOString() }
     ]);
     setLoading(true);
 
     try {
-      const res = await api.sendChatMessage(text, mode);
+      const res = await api.sendChatMessage(text, mode, language);
       if (res?.assistantMessage) {
         setMessages((prev) => [...prev, res.assistantMessage]);
       }
@@ -158,6 +228,7 @@ Choose a mentor mode above or ask what to study, build, or review next.`,
         {
           role: 'assistant',
           mode,
+          language,
           isDemoMode: true,
           content: 'Unable to reach mentor service right now. Please try again.',
           createdAt: new Date().toISOString()
@@ -205,6 +276,7 @@ Choose a mentor mode above or ask what to study, build, or review next.`,
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Mode Selector */}
           <div className="flex flex-wrap items-center gap-1 bg-[#EAE7DF] p-1 rounded-lg">
             {MENTOR_MODES.map((m) => (
               <button
@@ -222,8 +294,26 @@ Choose a mentor mode above or ask what to study, build, or review next.`,
             ))}
           </div>
 
+          {/* Language Selector */}
+          <div className="flex items-center gap-1.5 bg-white border border-stone-200 px-2.5 py-1 rounded-lg shadow-2xs">
+            <Globe className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+            <select
+              value={language}
+              onChange={(e) => handleLanguageChange(e.target.value)}
+              className="bg-transparent text-[11px] font-semibold text-slate-800 focus:outline-none cursor-pointer"
+              title="Select Mentor Language Preference"
+              aria-label="Select Mentor Language Preference"
+            >
+              {SUPPORTED_LANGUAGES.map((lang) => (
+                <option key={lang.id} value={lang.id}>
+                  {lang.flag} {lang.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <span className="text-[11px] font-mono px-2.5 py-1.5 rounded bg-white border border-stone-200 text-stone-600">
-            {isLiveAI ? 'Live: Gemini 2.0 Flash' : 'Adaptive Demo Engine'}
+            {isLiveAI ? 'Live: Gemini AI' : 'Adaptive Engine'}
           </span>
         </div>
       </div>

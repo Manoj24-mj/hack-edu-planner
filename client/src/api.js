@@ -229,10 +229,10 @@ export const api = {
     return request('/chat/history');
   },
 
-  async sendChatMessage(message, mode = 'Career Guidance') {
+  async sendChatMessage(message, mode = 'Career Guidance', language = 'English') {
     return request('/chat/send', {
       method: 'POST',
-      body: JSON.stringify({ message, mode })
+      body: JSON.stringify({ message, mode, language })
     });
   },
 

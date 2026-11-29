@@ -1447,7 +1447,8 @@ export async function getMentorResponse({
   skillGap = null,
   savedProjects = [],
   savedResources = [],
-  mode = 'Career Guidance'
+  mode = 'Career Guidance',
+  language = 'English'
 }) {
   const {
     name = 'Student',
@@ -1481,35 +1482,59 @@ export async function getMentorResponse({
   }
   const missingNames = (skillGap?.missingSkills || []).map((s) => s.name);
   const developingNames = (skillGap?.developingSkills || []).map((s) => s.name);
+  const topMissing = missingNames[0] || developingNames[0] || 'core architecture';
+  const nextTask = nextTasks[0] || `your Phase 1 milestone for ${targetCareer}`;
 
   const modeDirectives = {
-    'Career Guidance': 'Focus on specialization fit, career direction trade-offs, and bridging critical skill gaps.',
-    'Learning Assistant': 'Explain technical concepts clearly with concrete study steps, official docs, and practice exercises.',
-    'Project Assistant': 'Give architecture feedback, MVP scoping, database schema advice, and portfolio storytelling improvements.',
-    'Interview Preparation': 'Simulate targeted technical interview questions, core system/coding drills, and STAR behavioral framing.'
+    'Career Guidance': 'Focus on career trajectory, engineering trade-offs, role expectations, and bridging critical skill gaps with encouragement.',
+    'Learning Assistant': 'Explain concepts simply, provide mental models, recommend authoritative documentation, and share practical code patterns.',
+    'Project Assistant': 'Give sharp architecture feedback, MVP scoping, database schema guidance, and portfolio storytelling advice.',
+    'Interview Preparation': 'Simulate realistic technical interview questions, system design trade-offs, and STAR behavioral coaching.'
+  };
+
+  const langDirectives = {
+    'Hinglish': 'CRITICAL: Reply in natural, friendly, conversational Hinglish (Hindi written in Roman/English alphabet, like friendly Indian tech mentors chat on Discord/WhatsApp). Keep technical software terms (React, Node.js, API, Docker, SQL, MongoDB) in standard English. Example: "Haan Alex! Bilkul sahi direction hai. Pehle hum..."',
+    'Hindi': 'CRITICAL: Reply in natural, fluent Hindi (हिंदी script). Keep core technical software terms in English for clarity.',
+    'Telugu': 'CRITICAL: Reply in natural, fluent Telugu (తెలుగు script). Keep technical software terms in English.',
+    'Tamil': 'CRITICAL: Reply in natural, fluent Tamil (தமிழ் script). Keep technical software terms in English.',
+    'Spanish': 'CRITICAL: Reply in warm, natural, friendly Spanish (Español).',
+    'French': 'CRITICAL: Reply in warm, natural, friendly French (Français).',
+    'German': 'CRITICAL: Reply in warm, natural, friendly German (Deutsch).',
+    'English': 'Reply in warm, natural, friendly conversational English.'
   };
 
   const contextInstruction = `
-You are PATHORA AI Career Mentor operating in [${mode}] mode — guiding ${name}.
-Mode Directive: ${modeDirectives[mode] || modeDirectives['Career Guidance']}
+You are PATHORA AI Career Mentor—an empathetic, brilliant senior software engineer advising ${name}.
+Your personality is warm, friendly, encouraging, and human (just like ChatGPT).
 
-Non-PII Learning Context (strictly scoped):
+Personality & Tone Guidelines:
+- Talk like a supportive friend and experienced tech mentor who genuinely cares about ${name}'s success.
+- DO NOT use stiff robotic intros like "Great question, [Name]. In [Mode] mode for [Track]...".
+- Start naturally with a friendly greeting and a direct, insightful response (e.g., "Hey ${name}! Let's dive into...", "That's a really smart question to ask...", "I totally get where you're coming from...").
+- Format cleanly with short paragraphs, bullet points, bold key takeaways, and code snippets when discussing technical implementations.
+- Weave their real context in naturally: target role (${targetCareer}), readiness score (${readinessScore}%), priority gap (${topMissing}), and available time (${weeklyHours}h/week).
+- Close with a short encouraging remark or a thoughtful question to guide their next study block.
+
+Mode Directive (${mode}):
+${modeDirectives[mode] || modeDirectives['Career Guidance']}
+
+Language Requirement:
+${langDirectives[language] || langDirectives['English']}
+
+Non-PII Student Learning Context:
 - Academic: ${education}, ${degree}${branch ? ` (${branch})` : ''}${semester ? `, ${semester}` : ''}
-- Interests: ${interests.slice(0, 6).join(', ') || 'General computing'}
-- Target Career: ${targetCareer}
-- Readiness Score: ${readinessScore}%
+- Target Career: ${targetCareer} (Current Readiness: ${readinessScore}%)
 - Schedule: ${dailyHours}h/day, ${weeklyHours}h/week | Streak: ${currentStreak} days
 - Current Skills: ${skills.slice(0, 15).map((s) => `${s.name} (${s.level})`).join(', ') || 'None entered yet'}
-- Missing Priority Skills: ${missingNames.join(', ') || 'None'}
+- Priority Missing Skills: ${missingNames.join(', ') || 'None'}
 - Developing Skills: ${developingNames.join(', ') || 'None'}
-- Roadmap Completion: ${completedCount}/${totalCount} tasks | Next Pending: ${nextTasks.join(' | ') || 'Roadmap ready'}
-- Saved Projects: ${savedProjects.slice(0, 6).map((p) => `${p.name} (${p.status})`).join(', ') || 'None saved yet'}
-- Saved Learning Hub Resources: ${savedResources.slice(0, 6).map((r) => `${r.title} (${r.completed ? 'Completed' : 'Saved'})`).join(', ') || 'None saved yet'}
+- Next Roadmap Tasks: ${nextTasks.join(' | ') || 'Roadmap milestone ready'}
+- Saved Projects: ${savedProjects.slice(0, 6).map((p) => `${p.name} (${p.status})`).join(', ') || 'None'}
+- Saved Hub Resources: ${savedResources.slice(0, 6).map((r) => `${r.title}`).join(', ') || 'None'}
 
-Rules:
-- Never fabricate external URLs, private salary data, or completed metrics.
-- Reference their concrete skills, gaps, next roadmap tasks, or projects above.
-- Keep responses concise, structured, and immediately actionable.
+Safety Rules:
+- Never fabricate external URLs, private salaries, or unrealistic promises.
+- Always provide high-quality, practical engineering guidance.
 `;
 
   const conversationText = chatHistory
@@ -1518,8 +1543,6 @@ Rules:
     .join('\n');
 
   const fullPrompt = `${conversationText}\nStudent (${mode}): ${userMessage}\nPathora Mentor:`;
-
-  const topMissing = missingNames[0] || developingNames[0] || 'core architecture';
   const suggestedResources = buildQuickMentorResources(targetCareer, missingNames, mode);
 
   const liveResult = await callGemini(fullPrompt, contextInstruction, false);
@@ -1527,74 +1550,118 @@ Rules:
     return {
       reply: liveResult.trim(),
       mode,
+      language,
       suggestedResources,
       isDemoMode: false,
-      notice: `Live Response: Google Gemini 2.0 Flash (${mode} mode).`,
+      notice: `Live Response: ${ENV.GEMINI_MODEL || 'Google Gemini AI'} (${mode} • ${language}).`,
       timestamp: new Date().toISOString()
     };
   }
 
-  // Personalized Context-Aware Adaptive Demo Mode Mentor
+  // Personalized Context-Aware Adaptive Demo Mode Mentor (Friendly & ChatGPT-style)
   const lowerMsg = userMessage.toLowerCase();
-  const nextTask = nextTasks[0] || `your Phase 1 milestone for ${targetCareer}`;
   let reply = '';
 
-  if (mode === 'Learning Assistant' || lowerMsg.includes('explain') || lowerMsg.includes('study plan')) {
-    reply = `**[Learning Assistant • ${targetCareer}]** Focus your next study block on **${topMissing}** (${weeklyHours}h/week available):
+  const isHinglish = language === 'Hinglish';
+  const isHindi = language === 'Hindi';
 
-1. **Core Concept First:** Break **${topMissing}** into working fundamentals rather than memorizing syntax. Map inputs, state transitions, and failure modes first.
-2. **Next Roadmap Action:** Execute *"${nextTask}"* (${completedCount}/${totalCount} tasks finished so far).
-3. **Recommended Resource:** Open the curated docs linked below and save one into your Roadmap via the button below.`;
+  if (mode === 'Learning Assistant' || lowerMsg.includes('explain') || lowerMsg.includes('study plan')) {
+    if (isHinglish) {
+      reply = `Hey ${name}! Chalo **${topMissing}** ko simple aur practical tarike se samajhte hain.
+
+Tumhare paas abhi **${weeklyHours} ghante/week** hain, toh pehle over-complicate mat karo:
+1. **Core Mental Model:** Pehle inputs, state transitions aur errors ko samjho, ratta marne ki bilkul zaroorat nahi hai.
+2. **Next Roadmap Action:** Apne active roadmap se *"${nextTask}"* pe focus karo (${completedCount}/${totalCount} tasks ho chuke hain!).
+3. **Practice Tip:** Ek chhota sa 50-line experiment banao jo sirf ${topMissing} ko test kare.
+
+Main tumhare sath hoon! Koi specific concept ya syntax clear karna hai?`;
+    } else if (isHindi) {
+      reply = `नमस्ते ${name}! आइए **${topMissing}** को बहुत आसान और व्यावहारिक तरीके से समझें।
+
+आपके पास प्रति सप्ताह **${weeklyHours} घंटे** उपलब्ध हैं:
+1. **मूल सिद्धांत:** सिंटैक्स रटने के बजाय पहले आर्किटेक्चर और डेटा फ्लो को समझें।
+2. **रोडमैप का अगला कदम:** अपने रोडमैप से *"${nextTask}"* को पूरा करें।
+3. **अभ्यास:** एक छोटा प्रोजेक्ट बनाकर इसे सीधे लागू करें।
+
+आपको इसमें कोई विशिष्ट बिंदु पूछना है?`;
+    } else {
+      reply = `Hey ${name}! Let's make **${topMissing}** clear and practical for you.
+
+With **${weeklyHours} hours/week** in your schedule, here is the most effective way to tackle it:
+
+1. **Build the Mental Model First:** Don't worry about memorizing every API method. Focus on understanding how data flows in, transforms, and handles errors.
+2. **Next Step on Your Roadmap:** Head over to your roadmap and take on *"${nextTask}"* (${completedCount}/${totalCount} tasks complete so far!).
+3. **Hands-on Micro-Build:** Spend 30 minutes writing a minimal proof-of-concept that isolates ${topMissing}. Real code builds confidence 10x faster than passive videos.
+
+I've linked some great reference docs below. What part of ${topMissing} would you like us to walk through first?`;
+    }
   } else if (mode === 'Project Assistant' || lowerMsg.includes('project') || lowerMsg.includes('build') || lowerMsg.includes('portfolio')) {
     const recProjects = PROJECT_LIBRARY[targetCareer] || PROJECT_LIBRARY['Full Stack Developer'];
     const bestProj = recProjects[skills.length >= 3 ? 1 : 0];
-    reply = `**[Project Assistant • ${targetCareer}]** Skip generic to-do clones and build **${bestProj.name}** (${bestProj.tier} Tier):
+    if (isHinglish) {
+      reply = `Hey ${name}! Generic to-do apps ko chhodte hain—tumhare level ke liye **${bestProj.name}** (${bestProj.tier} Tier) ekdum killer project rahega!
 
-* **Why it stands out:** ${bestProj.problemStatement}
-* **Stack:** ${bestProj.techStack.join(', ')}
-* **First concrete milestone:** ${bestProj.stepByStepPlan[0]}
+* **Ye kyun stand out karta hai:** ${bestProj.problemStatement}
+* **Tech Stack:** ${bestProj.techStack.join(', ')}
+* **Pehla Milestone:** ${bestProj.stepByStepPlan[0]}
 
-You can track this in **Projects** or explore live open-source implementations in **Learning Hub → GitHub Repos**.`;
+Isko **Projects** tab mein save kar sakte ho aur **Learning Hub → GitHub** par open-source patterns dekh sakte ho. Chalo batao, iska database schema pehle design karein?`;
+    } else {
+      reply = `Hey ${name}! Let's build something that actually stands out to engineering recruiters. Instead of another generic clone, check out **${bestProj.name}** (${bestProj.tier} Tier):
+
+* **The Problem It Solves:** ${bestProj.problemStatement}
+* **Recommended Stack:** ${bestProj.techStack.join(', ')}
+* **Your First Concrete Milestone:** ${bestProj.stepByStepPlan[0]}
+
+This directly proves you know how to build real applications for **${targetCareer}**. You can track it in **Projects** or find similar open-source starters in **Learning Hub → GitHub Repos**.
+
+Would you like some ideas on how to model the database schema for this?`;
+    }
   } else if (mode === 'Interview Preparation' || lowerMsg.includes('interview')) {
-    reply = `**[Interview Preparation • ${targetCareer}]** From your current **${readinessScore}% readiness**, structure prep around your real profile:
+    if (isHinglish) {
+      reply = `Hey ${name}! Tumhare **${readinessScore}% readiness score** ke hisaab se, interviewers tumse ye zaroor poochhenge:
 
-1. **Defend Your Stack:** Expect deep follow-ups on **${skills[0]?.name || topMissing}** — explain architecture trade-offs, bottlenecks, and security assumptions.
-2. **Close Gap Risk:** Expect screening questions targeting **${missingNames[0] || topMissing}** and **${missingNames[1] || developingNames[0] || 'system design'}**.
-3. **Proof Story:** Prepare a 2-minute breakdown of ${savedProjects[0]?.name ? `**${savedProjects[0].name}**` : 'a portfolio build'}: problem → schema/API design → bug caught in testing.`;
-  } else if (lowerMsg.includes('next') || lowerMsg.includes('learn')) {
-    reply = `Based on your **${readinessScore}% readiness** for **${targetCareer}** (${completedCount}/${totalCount} roadmap tasks finished), your highest-leverage move is closing **${topMissing}**:
+1. **Tumhare Core Skills:** **${skills[0]?.name || topMissing}** par deep questions aayenge—trade-offs aur common pitfalls explain karne ki tayari rakho.
+2. **Critical Gaps:** Screening rounds mein **${topMissing}** par practical scenarios poochhe ja sakte hain.
+3. **Portfolio Story:** ${savedProjects[0]?.name ? `**${savedProjects[0].name}**` : 'Apne best project'} ki 2-minute STAR story ready rakho: Problem → Architecture → Difficult bug you solved.
 
-1. **Next Roadmap Step:** Tackle *"${nextTask}"*.
-2. **Targeted Skill Gap:** ${skillGap?.missingSkills?.[0]?.recommendation || `Focus on practical implementation drills in ${topMissing}.`}
-3. **Daily Execution:** Complete today's 3 tasks under **Today's Mission** (${dailyHours}h/day budget).`;
-  } else if (lowerMsg.includes('missing') || lowerMsg.includes('gap') || lowerMsg.includes('why')) {
-    reply = `Here is why your Skill Gap Analysis highlighted **${missingNames.slice(0, 3).join(', ') || topMissing}** for **${targetCareer}**:
+Mock question try karna chahte ho? Ek scenario deta hoon!`;
+    } else {
+      reply = `Hey ${name}! Preparing for technical screens is all about deliberate storytelling. Looking at your **${readinessScore}% readiness** for **${targetCareer}**, here is where interviewers will focus:
 
-${(skillGap?.missingSkills || []).slice(0, 3).map((s) => `* **${s.name}** (${s.priority} Priority): ${s.whyItMatters}`).join('\n') || `* **${topMissing}**: Directly evaluated in technical screens and daily production workflows.`}
+1. **Defend Your Primary Stack:** Expect deep questions on **${skills[0]?.name || topMissing}**—be ready to explain architectural trade-offs, bottlenecks, and security considerations.
+2. **Anticipate Gap Questions:** Screening engineers will test fundamentals around **${topMissing}**${missingNames[1] ? ` and **${missingNames[1]}**` : ''}.
+3. **Your 2-Minute Project Pitch:** Practice walking through ${savedProjects[0]?.name ? `**${savedProjects[0].name}**` : 'your primary build'}: What was the core problem? How did you design the schema? What was the hardest bug you tracked down?
 
-You already have footing in **${skills.slice(0, 3).map((s) => s.name).join(', ') || 'fundamentals'}**; closing these gaps raises readiness above 75%.`;
-  } else if (lowerMsg.includes('schedule') || lowerMsg.includes('behind') || lowerMsg.includes('missed') || lowerMsg.includes('adjust')) {
-    reply = `Missing a few study days is normal — adapt instead of restarting:
-
-1. **Adjust Weekly Pace:** Open **Roadmap → Adjust Time & Pace** and calibrate down temporarily around exams.
-2. **Protect Streak with Quick Win:** Finish Task 1 under **Today's Mission** (~25 mins).
-3. **Resume Cleanly:** Continue right from *"${nextTask}"*.`;
+Want to do a quick mock technical question right now? Let me know!`;
+    }
   } else {
-    reply = `Great question, ${name}. In **${mode}** mode for **${targetCareer}** (**${readinessScore}% readiness**, ${degree}):
+    if (isHinglish) {
+      reply = `Hey ${name}! Kaise ho? Tumhare **${targetCareer}** journey mein sab badhiya chal raha hai (**${readinessScore}% readiness**).
 
-* **Immediate focus:** ${nextTask}
-* **Priority gap:** ${topMissing}${missingNames.length > 1 ? ` & ${missingNames[1]}` : ''}
-* **Ecosystem progress:** ${savedProjects.length} saved project(s), ${savedResources.length} Learning Hub resource(s) saved.
+* **Agla focus task:** ${nextTask}
+* **Priority skill gap:** **${topMissing}**${missingNames.length > 1 ? ` aur **${missingNames[1]}**` : ''}
+* **Tumhari study availability:** ${weeklyHours} ghante/week (${dailyHours}h/day)
 
-Switch mentor modes above anytime or save one of the curated resources below straight to your Learning Hub.`;
+Aaj kis cheez par baat karni hai? Koi topic samajhna hai, project discuss karna hai ya interview prep karni hai?`;
+    } else {
+      reply = `Hey ${name}! Great to connect with you. Looking at your journey toward **${targetCareer}** (you're currently at **${readinessScore}% readiness**, with ${weeklyHours}h/week to learn):
+
+* **Immediate Next Action:** Tackling *"${nextTask}"* on your roadmap.
+* **Top Leverage Gap:** Closing **${topMissing}**${missingNames.length > 1 ? ` and **${missingNames[1]}**` : ''} to push your readiness past 70%.
+* **Current Momentum:** You've completed ${completedCount}/${totalCount} roadmap milestones!
+
+What would you like to explore today? We can dive into a concept, scope a portfolio project, or practice technical questions!`;
+    }
   }
 
   return {
     reply,
     mode,
+    language,
     suggestedResources,
     isDemoMode: true,
-    notice: `Adaptive Demo Mode (${mode}): Generated locally from your profile, gaps, and roadmap without Gemini API key.`,
+    notice: `Adaptive Engine (${mode} • ${language}): Generated from your profile and roadmap.`,
     timestamp: new Date().toISOString()
   };
 }
