@@ -28,7 +28,6 @@ import ProjectsPage from './pages/ProjectsPage.jsx';
 import ProgressPage from './pages/ProgressPage.jsx';
 import MentorPage from './pages/MentorPage.jsx';
 import LearningHubPage from './pages/LearningHubPage.jsx';
-import IntegrationsPage from './pages/IntegrationsPage.jsx';
 
 const TAB_TO_PATH = {
   landing: '/',
@@ -40,8 +39,7 @@ const TAB_TO_PATH = {
   mission: '/app/mission',
   projects: '/app/projects',
   progress: '/app/progress',
-  mentor: '/app/mentor',
-  integrations: '/app/integrations'
+  mentor: '/app/mentor'
 };
 
 const PATH_TO_TAB = {
@@ -54,8 +52,7 @@ const PATH_TO_TAB = {
   '/app/mission': 'mission',
   '/app/projects': 'projects',
   '/app/progress': 'progress',
-  '/app/mentor': 'mentor',
-  '/app/integrations': 'integrations'
+  '/app/mentor': 'mentor'
 };
 
 const PUBLIC_PATHS = new Set([
@@ -120,7 +117,6 @@ const ROUTE_META = {
   '/app/projects': { title: 'Portfolio Projects | PATHORA AI', robots: 'noindex, nofollow' },
   '/app/progress': { title: 'Progress Analytics | PATHORA AI', robots: 'noindex, nofollow' },
   '/app/mentor': { title: 'AI Career Mentor | PATHORA AI', robots: 'noindex, nofollow' },
-  '/app/integrations': { title: 'Connected Integrations | PATHORA AI', robots: 'noindex, nofollow' },
   '404': {
     title: 'Page Not Found | PATHORA AI',
     description: 'The requested page could not be found on PATHORA AI.',
@@ -611,7 +607,6 @@ export default function App() {
               {currentTab === 'projects' && <ProjectsPage />}
               {currentTab === 'progress' && <ProgressPage onNavigate={handleNavigate} />}
               {currentTab === 'mentor' && <MentorPage user={user} isLiveAI={isLiveAI} />}
-              {currentTab === 'integrations' && <IntegrationsPage />}
             </main>
           </div>
         </div>

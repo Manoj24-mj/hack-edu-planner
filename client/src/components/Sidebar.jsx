@@ -11,7 +11,6 @@ import {
   LogOut,
   SlidersHorizontal,
   BookOpen,
-  Plug,
   Settings
 } from 'lucide-react';
 import BrandMark from './BrandMark.jsx';
@@ -36,8 +35,7 @@ export default function Sidebar({
     { id: 'learning-hub', label: 'Learning Hub', icon: BookOpen, tag: 'Hub' },
     { id: 'projects', label: 'Projects', icon: FolderGit2 },
     { id: 'progress', label: 'Progress', icon: TrendingUp },
-    { id: 'mentor', label: 'AI Career Mentor', icon: MessageSquare },
-    { id: 'integrations', label: 'Integrations', icon: Plug }
+    { id: 'mentor', label: 'AI Career Mentor', icon: MessageSquare }
   ];
 
   return (
@@ -102,30 +100,6 @@ export default function Sidebar({
           );
         })}
       </nav>
-
-      {/* Transparent AI Engine Status */}
-      <div className="px-4 py-2.5 mx-3 mb-3 rounded-lg bg-[#F8F7F4] border border-stone-200/90">
-        <div className="flex items-center justify-between text-[11px]">
-          <div className="flex items-center gap-2">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                isLiveAI ? 'bg-emerald-500' : 'bg-blue-600'
-              }`}
-            />
-            <span className="font-semibold text-slate-800">
-              {isLiveAI ? 'Gemini 2.0 Live' : 'Demo Mode'}
-            </span>
-          </div>
-          <span className="font-mono text-[10px] text-stone-500">
-            {isLiveAI ? 'API' : 'Engine'}
-          </span>
-        </div>
-        {!isLiveAI && (
-          <p className="text-[10px] text-stone-500 mt-1 leading-snug">
-            Career-specific adaptive data active. Add <code className="font-mono text-slate-700">GEMINI_API_KEY</code> for live LLM.
-          </p>
-        )}
-      </div>
 
       {/* User Footer with Edit Profile & Logout */}
       <div className="p-3.5 border-t border-stone-200 bg-[#FAF9F6]">

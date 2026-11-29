@@ -86,7 +86,7 @@ export default function AboutPage({ user, onOpenAuth, onNavigate, onNavigatePath
             </div>
             <h2 className="text-lg font-bold text-slate-900">Built for reliability with or without live LLM keys</h2>
             <p className="text-xs text-stone-600 leading-relaxed">
-              When connected to Google Gemini 2.0 Flash via a server-side API key, Pathora synthesizes dynamic mentor
+              When connected to Google Gemini AI via a server-side API key, Pathora synthesizes dynamic mentor
               advice and customized plans. When offline or evaluated in demo mode without an external LLM key, every flow
               falls back seamlessly to our structured Adaptive Career Engine backed by real rubric matrices.
             </p>

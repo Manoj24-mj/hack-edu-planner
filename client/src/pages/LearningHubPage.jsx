@@ -666,7 +666,7 @@ export default function LearningHubPage() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="type-meta text-blue-600">AI Study Explanation</span>
                   <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-[#FAF9F6] border border-stone-200 text-stone-500">
-                    {researchData.aiExplanationIsLive ? 'Gemini 2.0 Live' : 'Adaptive Engine Explanation'}
+                    AI Synthesized
                   </span>
                 </div>
                 <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-line">

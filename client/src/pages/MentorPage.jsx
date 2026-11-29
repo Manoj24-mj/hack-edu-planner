@@ -311,10 +311,6 @@ What's on your mind today? Whether you want to know what to study next, need arc
               ))}
             </select>
           </div>
-
-          <span className="text-[11px] font-mono px-2.5 py-1.5 rounded bg-white border border-stone-200 text-stone-600">
-            {isLiveAI ? 'Live: Gemini AI' : 'Adaptive Engine'}
-          </span>
         </div>
       </div>
 
@@ -420,7 +416,6 @@ What's on your mind today? Whether you want to know what to study next, need arc
                             minute: '2-digit'
                           })}
                           {msg.mode ? ` • ${msg.mode}` : ''}
-                          {!isUser && (msg.isDemoMode ? ' • Adaptive Demo Mode' : ' • Gemini 2.0 Live')}
                         </div>
                       </div>
 

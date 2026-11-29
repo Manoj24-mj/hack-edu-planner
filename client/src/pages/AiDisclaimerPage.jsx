@@ -21,10 +21,10 @@ export default function AiDisclaimerPage({ user, onOpenAuth, onNavigate, onNavig
               <Sparkles className="w-4 h-4" />
               <span>Live Generative Mode (Optional)</span>
             </div>
-            <h2 className="text-base font-bold text-slate-900">Google Gemini 2.0 Flash</h2>
+            <h2 className="text-base font-bold text-slate-900">Google Gemini AI</h2>
             <p className="text-xs text-stone-600 leading-relaxed">
               When configured with a server-side <code className="font-mono">GEMINI_API_KEY</code>, Pathora uses
-              Google Gemini 2.0 Flash to synthesize context-aware mentor advice, custom roadmaps, and tailored career
+              Google Gemini AI to synthesize context-aware mentor advice, custom roadmaps, and tailored career
               explanations over HTTPS with a strict 15-second request timeout.
             </p>
           </div>

@@ -29,7 +29,7 @@ const FAQ_GROUPS = [
     items: [
       {
         q: 'Which AI model powers Pathora Mentor and roadmaps?',
-        a: 'Pathora supports Google Gemini 2.0 Flash through a secure backend integration whenever GEMINI_API_KEY is configured by the server administrator. When running offline or without an external key, the Adaptive Career Engine provides structured recommendations, diagnostic gaps, and mentor responses locally.'
+        a: 'Pathora supports Google Gemini AI through a secure backend integration whenever GEMINI_API_KEY is configured by the server administrator. When running offline or without an external key, the Adaptive Career Engine provides structured recommendations, diagnostic gaps, and mentor responses locally.'
       },
       {
         q: 'Does Pathora share my API key or user data in the browser?',

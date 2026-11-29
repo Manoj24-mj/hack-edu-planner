@@ -143,7 +143,7 @@ export default function CareerDiscoveryPage({ onNavigate, onProfileUpdated }) {
           <strong className="text-slate-900">Transparent Estimation:</strong> Match scores reflect interest alignment (45%), current skill overlap (35%), and academic synergy (20%)—designed as directional guidance, not rigid guarantees.
         </div>
         <span className="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-white border border-stone-200 text-stone-600">
-          {isDemoMode ? 'Demo Scoring Engine' : 'Gemini 2.0 Live'}
+          Calibrated Match Scoring
         </span>
       </div>
 

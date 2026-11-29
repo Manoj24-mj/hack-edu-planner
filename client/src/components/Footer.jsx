@@ -29,7 +29,7 @@ export default function Footer({ onNavigatePath }) {
             <div className="pt-1 flex flex-wrap items-center gap-2 text-[11px] font-mono text-stone-500">
               <span className="px-2 py-0.5 bg-white border border-stone-200 rounded">React + Express</span>
               <span className="px-2 py-0.5 bg-white border border-stone-200 rounded">MongoDB / FileStore</span>
-              <span className="px-2 py-0.5 bg-white border border-stone-200 rounded">Gemini 2.0 + Adaptive Fallback</span>
+              <span className="px-2 py-0.5 bg-white border border-stone-200 rounded">AI Career Engine</span>
             </div>
           </div>
 
