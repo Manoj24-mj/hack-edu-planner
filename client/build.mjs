@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.join(__dirname, 'dist');
+const PUBLIC_DIR = path.join(__dirname, 'public');
 const VENDOR_LUCIDE = path.join(__dirname, 'vendor', 'lucide-react.mjs');
 const VENDOR_TAILWIND = path.join(__dirname, 'vendor', 'tailwindcss.js');
 
@@ -33,14 +34,26 @@ const ctx = await esbuild.context({
   plugins: [lucidePlugin]
 });
 
-// Copy local Tailwind runtime & generate clean dist/index.html
+// Copy local Tailwind runtime
 if (fs.existsSync(VENDOR_TAILWIND)) {
   fs.copyFileSync(VENDOR_TAILWIND, path.join(DIST_DIR, 'tailwindcss.js'));
 }
 
+// Copy CSS
 const cssSrc = path.join(__dirname, 'src', 'index.css');
 if (fs.existsSync(cssSrc)) {
   fs.copyFileSync(cssSrc, path.join(DIST_DIR, 'styles.css'));
+}
+
+// Copy static essentials from client/public/ into client/dist/
+if (fs.existsSync(PUBLIC_DIR)) {
+  for (const file of fs.readdirSync(PUBLIC_DIR)) {
+    const src = path.join(PUBLIC_DIR, file);
+    const dest = path.join(DIST_DIR, file);
+    if (fs.statSync(src).isFile()) {
+      fs.copyFileSync(src, dest);
+    }
+  }
 }
 
 const htmlContent = `<!doctype html>
@@ -50,6 +63,15 @@ const htmlContent = `<!doctype html>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none'><rect x='1' y='1' width='26' height='26' rx='6' fill='%23ffffff' stroke='%23e2e8f0' stroke-width='1.5'/><path d='M7 20L14 14L20.5 7.5' stroke='%232563eb' stroke-width='2.2' stroke-linecap='round'/><circle cx='14' cy='14' r='2.5' fill='%230f172a'/></svg>" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PATHORA — AI Career Navigator | Your potential. A clearer path.</title>
+    <meta name="description" content="PATHORA AI turns your current skills, degree background, and weekly availability into career comparisons, skill-gap diagnostics, realistic learning roadmaps, and daily engineering missions." />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="PATHORA — AI Career Navigator" />
+    <meta property="og:description" content="Your potential. A clearer path. Structured skill-gap analysis, tailored learning roadmaps, and AI career mentorship for students." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="PATHORA — AI Career Navigator" />
+    <meta name="twitter:description" content="From career confusion to structured daily progress." />
+    <link rel="manifest" href="/manifest.json" />
     <script src="/tailwindcss.js"></script>
     <script>
       tailwind.config = {

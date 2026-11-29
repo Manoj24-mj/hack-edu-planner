@@ -8,6 +8,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { api } from '../api.js';
+import AiDisclaimerNote from '../components/AiDisclaimerNote.jsx';
 
 export default function MissionsPage({ onNavigate }) {
   const [mission, setMission] = useState(null);
@@ -295,6 +296,7 @@ export default function MissionsPage({ onNavigate }) {
           </div>
         </div>
       )}
+      <AiDisclaimerNote contextLabel="Daily AI mission blocks" />
     </div>
   );
 }

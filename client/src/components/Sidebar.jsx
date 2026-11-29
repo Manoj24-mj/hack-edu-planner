@@ -161,6 +161,26 @@ export default function Sidebar({
             </button>
           </div>
         </div>
+        <div className="mt-2.5 pt-2 border-t border-stone-200/70 flex items-center gap-2.5 text-[10px] text-stone-400">
+          {[
+            { label: 'Home', href: '/' },
+            { label: 'FAQ', href: '/faq' },
+            { label: 'Privacy', href: '/privacy' },
+            { label: 'AI Trust', href: '/ai-disclaimer' }
+          ].map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              onClick={(e) => {
+                e.preventDefault();
+                window.dispatchEvent(new CustomEvent('pathora:navigate', { detail: { path: link.href } }));
+              }}
+              className="hover:text-slate-700 transition-colors"
+            >
+              {link.label}
+            </a>
+          ))}
+        </div>
       </div>
     </aside>
   );

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import Navbar from '../components/Navbar.jsx';
 import BrandMark from '../components/BrandMark.jsx';
+import Footer from '../components/Footer.jsx';
 
 const PREVIEW_TRACKS = {
   'Full Stack': {
@@ -94,7 +95,7 @@ const CAREER_DIRECTORY = [
   }
 ];
 
-export default function LandingPage({ user, onOpenAuth, onNavigate }) {
+export default function LandingPage({ user, onOpenAuth, onNavigate, onNavigatePath }) {
   const [previewKey, setPreviewKey] = useState('Full Stack');
   const [checkedPreviewIds, setCheckedPreviewIds] = useState({ p1: true });
   const [selectedCareerIdx, setSelectedCareerIdx] = useState(0);
@@ -108,7 +109,7 @@ export default function LandingPage({ user, onOpenAuth, onNavigate }) {
 
   return (
     <div className="min-h-screen bg-[#F8F7F4] text-slate-900">
-      <Navbar user={user} onOpenAuth={onOpenAuth} onNavigate={onNavigate} />
+      <Navbar user={user} onOpenAuth={onOpenAuth} onNavigate={onNavigate} onNavigatePath={onNavigatePath} />
 
       {/* HERO SECTION — Asymmetric Editorial Split */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20 lg:pt-20 lg:pb-24">
@@ -542,17 +543,7 @@ export default function LandingPage({ user, onOpenAuth, onNavigate }) {
         </div>
       </section>
 
-      {/* FOOTER */}
-      <footer className="py-8 bg-[#FAF9F6] border-t border-stone-200 text-xs text-stone-500">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <BrandMark size="sm" />
-          <div className="flex items-center gap-4">
-            <span>Your potential. A clearer path.</span>
-            <span>•</span>
-            <span className="font-mono">React + Node.js + Gemini AI</span>
-          </div>
-        </div>
-      </footer>
+      <Footer onNavigatePath={onNavigatePath} />
     </div>
   );
 }

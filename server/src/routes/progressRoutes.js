@@ -1,5 +1,5 @@
 import express from 'express';
-import { FileStore } from '../config/filestore.js';
+import { Storage } from '../config/storage.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { getSkillGapAnalysis } from '../services/aiService.js';
 
@@ -8,18 +8,22 @@ const router = express.Router();
 // GET /api/progress/summary
 router.get('/summary', authenticateToken, async (req, res) => {
   try {
-    const profile = FileStore.getProfile(req.user.id) || {};
-    const roadmap = FileStore.getRoadmap(req.user.id) || null;
-    const mission = FileStore.getMission(req.user.id) || null;
-    const savedProjects = FileStore.getSavedProjects(req.user.id);
-    const activityLogs = FileStore.getActivityLogs(req.user.id);
-    const weeklyActivity = FileStore.getWeeklyActivity(req.user.id);
-    const currentStreak = FileStore.getStreak(req.user.id);
+    const [profileData, roadmap, mission, savedProjects, activityLogs, weeklyActivity, currentStreak] = await Promise.all([
+      Storage.getProfile(req.user.id),
+      Storage.getRoadmap(req.user.id),
+      Storage.getMission(req.user.id),
+      Storage.getSavedProjects(req.user.id),
+      Storage.getActivityLogs(req.user.id),
+      Storage.getWeeklyActivity(req.user.id),
+      Storage.getStreak(req.user.id)
+    ]);
+
+    const profile = profileData || {};
 
     let readinessScore = 0;
     let skillSummary = { strong: 0, developing: 0, missing: 0 };
 
-    if (profile.targetCareer && !profile.isCareerUnsure) {
+    if (profile.targetCareer && !profile.isCareerUnsure && profile.targetCareer !== "I'm not sure yet") {
       const gap = await getSkillGapAnalysis(profile.targetCareer, profile.skills || []);
       readinessScore = gap.readinessScore || 0;
       skillSummary = {
@@ -29,11 +33,9 @@ router.get('/summary', authenticateToken, async (req, res) => {
       };
     }
 
-    // Genuine learning minutes logged from completed roadmap tasks, mission tasks, and completed projects
     const totalCompletedMinutes = activityLogs.reduce((sum, a) => sum + (Number(a.minutes) || 0), 0);
     const totalHoursLogged = Math.round((totalCompletedMinutes / 60) * 10) / 10;
 
-    // Next upcoming milestone from actual roadmap
     let nextMilestone = null;
     const upcomingMilestones = [];
     if (roadmap && roadmap.phases) {
@@ -90,7 +92,7 @@ router.get('/summary', authenticateToken, async (req, res) => {
       recentActivity
     });
   } catch (err) {
-    console.error('Progress summary error:', err);
+    console.error('Progress summary error:', err.message);
     res.status(500).json({ success: false, message: 'Failed to aggregate progress' });
   }
 });

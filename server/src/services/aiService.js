@@ -4,14 +4,11 @@
  * career-specific Adaptive Engine when API credentials are unavailable.
  */
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
+import { ENV } from '../config/env.js';
 
 export const isLiveAIConfigured = () => {
-  return Boolean(
-    GEMINI_API_KEY &&
-      GEMINI_API_KEY.trim().length > 10 &&
-      !GEMINI_API_KEY.includes('your_key_here')
-  );
+  const key = ENV.GEMINI_API_KEY;
+  return Boolean(key && key.length > 10 && !key.includes('your_key_here'));
 };
 
 async function callGemini(prompt, systemInstruction = '', jsonFormat = true) {
@@ -19,8 +16,11 @@ async function callGemini(prompt, systemInstruction = '', jsonFormat = true) {
     return null;
   }
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
 
     const body = {
       contents: [
@@ -42,12 +42,16 @@ async function callGemini(prompt, systemInstruction = '', jsonFormat = true) {
 
     const response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': ENV.GEMINI_API_KEY
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal
     });
 
     if (!response.ok) {
-      console.warn(`Gemini API status ${response.status}; switching to Demo Mode.`);
+      console.warn(`Gemini API returned status ${response.status}; falling back to Demo Mode.`);
       return null;
     }
 
@@ -65,8 +69,10 @@ async function callGemini(prompt, systemInstruction = '', jsonFormat = true) {
     }
     return text;
   } catch (err) {
-    console.warn('Gemini call failed:', err.message);
+    console.warn(`Gemini API error (${err.name === 'AbortError' ? 'timeout' : err.message}); using Demo Mode.`);
     return null;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 

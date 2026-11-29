@@ -1,24 +1,32 @@
 import express from 'express';
-import { FileStore } from '../config/filestore.js';
+import { Storage } from '../config/storage.js';
 import { authenticateToken } from '../middleware/auth.js';
+import { aiLimiter } from '../middleware/rateLimit.js';
 import { getProjectRecommendations } from '../services/aiService.js';
+import {
+  ALLOWED_PROJECT_STATUSES,
+  clampString,
+  whitelistProjectPayload
+} from '../utils/validators.js';
 
 const router = express.Router();
 
 // GET /api/projects/recommendations
-router.get('/recommendations', authenticateToken, async (req, res) => {
+router.get('/recommendations', authenticateToken, aiLimiter, async (req, res) => {
   try {
-    const profile = FileStore.getProfile(req.user.id) || {};
-    const targetCareer = profile.targetCareer || 'Full Stack Developer';
+    const profile = (await Storage.getProfile(req.user.id)) || {};
+    const targetCareer =
+      profile.targetCareer && !profile.isCareerUnsure && profile.targetCareer !== "I'm not sure yet"
+        ? profile.targetCareer
+        : 'Full Stack Developer';
     const experienceLevel = profile.experienceLevel || 'Beginner';
     const skills = profile.skills || [];
 
     const recs = await getProjectRecommendations(targetCareer, experienceLevel, skills);
-    const saved = FileStore.getSavedProjects(req.user.id);
-    const savedIds = new Set(saved.map(s => s.id));
+    const saved = await Storage.getSavedProjects(req.user.id);
+    const savedIds = new Set(saved.map((s) => s.id));
 
-    // Annotate whether projects are already saved
-    const annotated = (recs.projects || []).map(p => ({
+    const annotated = (recs.projects || []).map((p) => ({
       ...p,
       isSaved: savedIds.has(p.id)
     }));
@@ -30,51 +38,59 @@ router.get('/recommendations', authenticateToken, async (req, res) => {
       notice: recs.notice
     });
   } catch (err) {
-    console.error('Project recommendations error:', err);
+    console.error('Project recommendations error:', err.message);
     res.status(500).json({ success: false, message: 'Failed to retrieve project recommendations' });
   }
 });
 
 // GET /api/projects/saved
-router.get('/saved', authenticateToken, (req, res) => {
+router.get('/saved', authenticateToken, async (req, res) => {
   try {
-    const saved = FileStore.getSavedProjects(req.user.id);
+    const saved = await Storage.getSavedProjects(req.user.id);
     res.json({
       success: true,
       projects: saved
     });
   } catch (err) {
+    console.error('Get saved projects error:', err.message);
     res.status(500).json({ success: false, message: 'Failed to retrieve saved projects' });
   }
 });
 
 // POST /api/projects/save
-router.post('/save', authenticateToken, (req, res) => {
+router.post('/save', authenticateToken, async (req, res) => {
   try {
-    const project = req.body;
-    if (!project || !project.id || !project.name) {
-      return res.status(400).json({ success: false, message: 'Invalid project data' });
+    const project = whitelistProjectPayload(req.body);
+    if (!project) {
+      return res.status(400).json({ success: false, message: 'Invalid project payload: id and name are required' });
     }
 
-    const saved = FileStore.saveProject(req.user.id, project);
+    const saved = await Storage.saveProject(req.user.id, project);
     res.status(201).json({
       success: true,
       message: 'Project saved to portfolio plan',
       project: saved
     });
   } catch (err) {
-    console.error('Save project error:', err);
+    console.error('Save project error:', err.message);
     res.status(500).json({ success: false, message: 'Failed to save project' });
   }
 });
 
 // PATCH /api/projects/saved/:projectId
-router.patch('/saved/:projectId', authenticateToken, (req, res) => {
+router.patch('/saved/:projectId', authenticateToken, async (req, res) => {
   try {
-    const { projectId } = req.params;
-    const { status } = req.body; // 'Planned' | 'In-Progress' | 'Completed'
+    const projectId = clampString(req.params.projectId, 60);
+    const status = clampString(req.body.status, 30);
 
-    const updated = FileStore.updateProjectStatus(req.user.id, projectId, status);
+    if (!projectId || !ALLOWED_PROJECT_STATUSES.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid status. Allowed values: ${ALLOWED_PROJECT_STATUSES.join(', ')}`
+      });
+    }
+
+    const updated = await Storage.updateProjectStatus(req.user.id, projectId, status);
     if (!updated) {
       return res.status(404).json({ success: false, message: 'Project not found' });
     }
@@ -85,20 +101,26 @@ router.patch('/saved/:projectId', authenticateToken, (req, res) => {
       project: updated
     });
   } catch (err) {
+    console.error('Update project status error:', err.message);
     res.status(500).json({ success: false, message: 'Failed to update project' });
   }
 });
 
 // DELETE /api/projects/saved/:projectId
-router.delete('/saved/:projectId', authenticateToken, (req, res) => {
+router.delete('/saved/:projectId', authenticateToken, async (req, res) => {
   try {
-    const { projectId } = req.params;
-    FileStore.removeSavedProject(req.user.id, projectId);
+    const projectId = clampString(req.params.projectId, 60);
+    if (!projectId) {
+      return res.status(400).json({ success: false, message: 'Invalid project identifier' });
+    }
+
+    await Storage.removeSavedProject(req.user.id, projectId);
     res.json({
       success: true,
       message: 'Project removed from saved plan'
     });
   } catch (err) {
+    console.error('Remove saved project error:', err.message);
     res.status(500).json({ success: false, message: 'Failed to remove project' });
   }
 });

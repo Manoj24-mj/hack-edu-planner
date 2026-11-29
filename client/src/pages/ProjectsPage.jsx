@@ -9,6 +9,7 @@ import {
   Trash2
 } from 'lucide-react';
 import { api } from '../api.js';
+import AiDisclaimerNote from '../components/AiDisclaimerNote.jsx';
 
 export default function ProjectsPage() {
   const [activeTab, setActiveTab] = useState('recommendations');
@@ -413,6 +414,7 @@ export default function ProjectsPage() {
           )}
         </div>
       )}
+      <AiDisclaimerNote contextLabel="Portfolio project blueprints" />
     </div>
   );
 }

@@ -4,8 +4,10 @@ import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DATA_DIR = path.resolve(__dirname, '../../data');
-const DATA_FILE = path.join(DATA_DIR, 'db.json');
+const DATA_FILE = process.env.PATHORA_DATA_FILE
+  ? path.resolve(process.env.PATHORA_DATA_FILE)
+  : path.resolve(__dirname, '../../data/db.json');
+const DATA_DIR = path.dirname(DATA_FILE);
 
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -18,7 +20,8 @@ const defaultState = {
   savedProjects: [],
   missions: [],
   chats: [],
-  activityLogs: []
+  activityLogs: [],
+  contacts: []
 };
 
 function readDb() {
@@ -420,5 +423,18 @@ export const FileStore = {
     db.chats.push(chatEntry);
     writeDb(db);
     return chatEntry;
+  },
+
+  // Contact submissions
+  saveContact(contact) {
+    const db = readDb();
+    const entry = {
+      id: 'cnt_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+      createdAt: new Date().toISOString(),
+      ...contact
+    };
+    db.contacts.push(entry);
+    writeDb(db);
+    return entry;
   }
 };

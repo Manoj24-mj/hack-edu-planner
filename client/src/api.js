@@ -220,5 +220,13 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ message })
     });
+  },
+
+  // Public Contact Inquiry
+  async submitContact(payload) {
+    return request('/contact', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
   }
 };

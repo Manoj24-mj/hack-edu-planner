@@ -6,6 +6,7 @@
     "start": "node server/src/server.js",
     "dev": "node --watch server/src/server.js",
     "build": "cd client && npm run build",
+    "test": "cd server && npm test",
     "postinstall": "cd server && npm install --no-audit --no-fund && cd ../client && npm install --no-audit --no-fund"
   },
   "keywords": [

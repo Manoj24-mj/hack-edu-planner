@@ -1,0 +1,44 @@
+name: PATHORA CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install server dependencies
+        working-directory: ./server
+        run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+
+      - name: Install client dependencies
+        working-directory: ./client
+        run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+
+      - name: Run backend API & security tests
+        working-directory: ./server
+        run: npm test
+
+      - name: Build production client bundle
+        working-directory: ./client
+        run: npm run build
+
+      - name: Verify required static artifacts exist
+        run: |
+          test -f client/dist/index.html
+          test -f client/dist/app.js
+          test -f client/dist/robots.txt
+          test -f client/dist/sitemap.xml
+          test -f client/dist/manifest.json

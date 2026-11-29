@@ -1,20 +1,23 @@
 import jwt from 'jsonwebtoken';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'pathora_hackathon_super_secret_jwt_key_2026';
+import { getJwtSecret } from '../config/env.js';
 
 export function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+  const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
 
   if (!token) {
     return res.status(401).json({ success: false, message: 'Authentication required' });
   }
 
-  jwt.verify(token, JWT_SECRET, (err, decoded) => {
-    if (err) {
+  jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] }, (err, decoded) => {
+    if (err || !decoded || !decoded.id) {
       return res.status(403).json({ success: false, message: 'Invalid or expired token' });
     }
-    req.user = decoded;
+    req.user = {
+      id: String(decoded.id),
+      email: decoded.email ? String(decoded.email) : '',
+      name: decoded.name ? String(decoded.name) : ''
+    };
     next();
   });
 }

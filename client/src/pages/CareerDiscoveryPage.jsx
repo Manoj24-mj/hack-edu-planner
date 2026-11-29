@@ -7,6 +7,7 @@ import {
   X
 } from 'lucide-react';
 import { api } from '../api.js';
+import AiDisclaimerNote from '../components/AiDisclaimerNote.jsx';
 
 export default function CareerDiscoveryPage({ onNavigate, onProfileUpdated }) {
   const [recommendations, setRecommendations] = useState([]);
@@ -389,6 +390,7 @@ export default function CareerDiscoveryPage({ onNavigate, onProfileUpdated }) {
           </div>
         </div>
       )}
+      <AiDisclaimerNote contextLabel="Career match recommendations" />
     </div>
   );
 }

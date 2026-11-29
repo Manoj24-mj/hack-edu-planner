@@ -1,13 +1,23 @@
-import React, { useState, useEffect } from 'react';
-import { Menu, X } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Menu, X, Lock, ArrowRight } from 'lucide-react';
 import { api } from './api.js';
 
 import BrandMark from './components/BrandMark.jsx';
+import Navbar from './components/Navbar.jsx';
+import Footer from './components/Footer.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import AuthModal from './components/AuthModal.jsx';
 import OnboardingModal from './components/OnboardingModal.jsx';
 
 import LandingPage from './pages/LandingPage.jsx';
+import AboutPage from './pages/AboutPage.jsx';
+import PrivacyPage from './pages/PrivacyPage.jsx';
+import TermsPage from './pages/TermsPage.jsx';
+import AiDisclaimerPage from './pages/AiDisclaimerPage.jsx';
+import FaqPage from './pages/FaqPage.jsx';
+import ContactPage from './pages/ContactPage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
+
 import DashboardPage from './pages/DashboardPage.jsx';
 import CareerDiscoveryPage from './pages/CareerDiscoveryPage.jsx';
 import SkillGapPage from './pages/SkillGapPage.jsx';
@@ -17,10 +27,129 @@ import ProjectsPage from './pages/ProjectsPage.jsx';
 import ProgressPage from './pages/ProgressPage.jsx';
 import MentorPage from './pages/MentorPage.jsx';
 
+const TAB_TO_PATH = {
+  landing: '/',
+  dashboard: '/app/dashboard',
+  discovery: '/app/discovery',
+  'skill-gap': '/app/skill-gap',
+  roadmap: '/app/roadmap',
+  mission: '/app/mission',
+  projects: '/app/projects',
+  progress: '/app/progress',
+  mentor: '/app/mentor'
+};
+
+const PATH_TO_TAB = {
+  '/app': 'dashboard',
+  '/app/dashboard': 'dashboard',
+  '/app/discovery': 'discovery',
+  '/app/skill-gap': 'skill-gap',
+  '/app/roadmap': 'roadmap',
+  '/app/mission': 'mission',
+  '/app/projects': 'projects',
+  '/app/progress': 'progress',
+  '/app/mentor': 'mentor'
+};
+
+const PUBLIC_PATHS = new Set([
+  '/',
+  '/about',
+  '/privacy',
+  '/terms',
+  '/ai-disclaimer',
+  '/faq',
+  '/contact'
+]);
+
+const ROUTE_META = {
+  '/': {
+    title: 'PATHORA — AI Career Navigator | Your potential. A clearer path.',
+    description:
+      'PATHORA AI turns your current skills, degree background, and weekly availability into career comparisons, skill-gap diagnostics, realistic learning roadmaps, and daily engineering missions.',
+    robots: 'index, follow'
+  },
+  '/about': {
+    title: 'About PATHORA — AI Career Navigator',
+    description:
+      'Learn how PATHORA helps students compare 10 engineering tracks, diagnose skill gaps honestly, and turn weekly study hours into daily progress.',
+    robots: 'index, follow'
+  },
+  '/privacy': {
+    title: 'Privacy Policy | PATHORA AI',
+    description:
+      'Transparent Privacy Policy detailing how PATHORA handles user profiles, Gemini API processing, JWT sessions, and data isolation.',
+    robots: 'index, follow'
+  },
+  '/terms': {
+    title: 'Terms & Conditions | PATHORA AI',
+    description:
+      'Terms and conditions for using PATHORA AI Career Navigator for educational planning and learning roadmaps.',
+    robots: 'index, follow'
+  },
+  '/ai-disclaimer': {
+    title: 'AI Transparency & Disclaimer | PATHORA AI',
+    description:
+      'How PATHORA combines Google Gemini 2.0 Flash with deterministic Adaptive Career Engine rubrics and advisory AI limitations.',
+    robots: 'index, follow'
+  },
+  '/faq': {
+    title: 'Frequently Asked Questions | PATHORA AI',
+    description:
+      'Answers about PATHORA career matching, readiness scoring, Gemini fallback architecture, and user security.',
+    robots: 'index, follow'
+  },
+  '/contact': {
+    title: 'Contact & Feedback | PATHORA AI',
+    description:
+      'Send bug reports, product feedback, educator inquiries, or privacy data requests to PATHORA.',
+    robots: 'index, follow'
+  },
+  '/app/dashboard': { title: 'Dashboard | PATHORA AI', robots: 'noindex, nofollow' },
+  '/app/discovery': { title: 'Career Discovery | PATHORA AI', robots: 'noindex, nofollow' },
+  '/app/skill-gap': { title: 'Skill Gap Analysis | PATHORA AI', robots: 'noindex, nofollow' },
+  '/app/roadmap': { title: 'Learning Roadmap | PATHORA AI', robots: 'noindex, nofollow' },
+  '/app/mission': { title: "Today's AI Mission | PATHORA AI", robots: 'noindex, nofollow' },
+  '/app/projects': { title: 'Portfolio Projects | PATHORA AI', robots: 'noindex, nofollow' },
+  '/app/progress': { title: 'Progress Analytics | PATHORA AI', robots: 'noindex, nofollow' },
+  '/app/mentor': { title: 'AI Career Mentor | PATHORA AI', robots: 'noindex, nofollow' },
+  '404': {
+    title: 'Page Not Found | PATHORA AI',
+    description: 'The requested page could not be found on PATHORA AI.',
+    robots: 'noindex, nofollow'
+  }
+};
+
+function normalizePath(rawPath) {
+  if (!rawPath || rawPath === '/') return '/';
+  const cleaned = rawPath.split('?')[0].split('#')[0].replace(/\/+$/, '');
+  return cleaned || '/';
+}
+
+function updateMetaTag(selector, attrName, attrValue, content) {
+  let el = document.querySelector(selector);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attrName, attrValue);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function updateCanonical(href) {
+  let link = document.querySelector('link[rel="canonical"]');
+  if (!link) {
+    link = document.createElement('link');
+    link.setAttribute('rel', 'canonical');
+    document.head.appendChild(link);
+  }
+  link.setAttribute('href', href);
+}
+
 export default function App() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
-  const [currentTab, setCurrentTab] = useState('landing');
+  const [pathname, setPathname] = useState(() => normalizePath(window.location.pathname));
+  const [pendingAppPath, setPendingAppPath] = useState(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authInitialMode, setAuthInitialMode] = useState('login');
   const [onboardingModalOpen, setOnboardingModalOpen] = useState(false);
@@ -29,6 +158,77 @@ export default function App() {
   const [isLiveAI, setIsLiveAI] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
+  const navigatePath = useCallback((targetPath, anchorId = null) => {
+    const clean = normalizePath(targetPath);
+    if (normalizePath(window.location.pathname) !== clean) {
+      window.history.pushState({}, '', clean);
+    }
+    setPathname(clean);
+    setMobileMenuOpen(false);
+
+    if (anchorId) {
+      setTimeout(() => {
+        const el = document.getElementById(anchorId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 60);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const handleNavigate = useCallback(
+    (tab, anchorId = null) => {
+      const target = TAB_TO_PATH[tab] || '/app/dashboard';
+      navigatePath(target, anchorId);
+    },
+    [navigatePath]
+  );
+
+  // Sync browser back/forward navigation & custom navigation events
+  useEffect(() => {
+    const onPopState = () => {
+      setPathname(normalizePath(window.location.pathname));
+      setMobileMenuOpen(false);
+    };
+    const onCustomNav = (e) => {
+      if (e.detail && e.detail.path) {
+        navigatePath(e.detail.path, e.detail.anchorId || null);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    window.addEventListener('pathora:navigate', onCustomNav);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('pathora:navigate', onCustomNav);
+    };
+  }, [navigatePath]);
+
+  // Synchronize document title, robots directives, OG tags, and canonical URL per route
+  useEffect(() => {
+    const isKnownPublic = PUBLIC_PATHS.has(pathname);
+    const appTab = PATH_TO_TAB[pathname];
+    const metaKey = isKnownPublic
+      ? pathname
+      : appTab
+        ? TAB_TO_PATH[appTab]
+        : '404';
+
+    const meta = ROUTE_META[metaKey] || ROUTE_META['404'];
+    const desc =
+      meta.description ||
+      'PATHORA AI Career Navigator personalized learning workspace.';
+
+    document.title = meta.title;
+    updateMetaTag('meta[name="description"]', 'name', 'description', desc);
+    updateMetaTag('meta[name="robots"]', 'name', 'robots', meta.robots || 'index, follow');
+    updateMetaTag('meta[property="og:title"]', 'property', 'og:title', meta.title);
+    updateMetaTag('meta[property="og:description"]', 'property', 'og:description', desc);
+    updateCanonical(`${window.location.origin}${pathname === '/' ? '/' : pathname}`);
+  }, [pathname]);
+
+  // Initial health & JWT session bootstrap
   useEffect(() => {
     const bootstrap = async () => {
       try {
@@ -50,13 +250,10 @@ export default function App() {
           if (profRes?.profile) {
             setProfile(profRes.profile);
           }
-          setCurrentTab('dashboard');
-        } catch (err) {
-          // If token is invalid/expired, sign out cleanly
+        } catch {
           api.logout();
           setUser(null);
           setProfile(null);
-          setCurrentTab('landing');
         }
       }
     };
@@ -68,7 +265,8 @@ export default function App() {
     setTimeout(() => setToastMessage(null), 3200);
   };
 
-  const handleOpenAuth = (mode = 'login') => {
+  const handleOpenAuth = (mode = 'login', nextAppPath = null) => {
+    if (nextAppPath) setPendingAppPath(nextAppPath);
     setAuthInitialMode(mode);
     setAuthModalOpen(true);
   };
@@ -76,19 +274,22 @@ export default function App() {
   const handleAuthSuccess = async (authedUser, isNewRegistration = false) => {
     setUser(authedUser);
     showToast(`Signed in as ${authedUser.name}`);
+    const fallbackPath = pendingAppPath || (PATH_TO_TAB[pathname] ? pathname : '/app/dashboard');
+    setPendingAppPath(null);
+
     try {
       const profRes = await api.getProfile();
       if (profRes?.profile) {
         setProfile(profRes.profile);
-        setCurrentTab('dashboard');
+        navigatePath(fallbackPath === '/app' ? '/app/dashboard' : fallbackPath);
       } else {
-        setCurrentTab('dashboard');
+        navigatePath('/app/dashboard');
         if (isNewRegistration || !profRes?.hasCompletedOnboarding) {
           setOnboardingModalOpen(true);
         }
       }
     } catch {
-      setCurrentTab('dashboard');
+      navigatePath('/app/dashboard');
     }
   };
 
@@ -96,7 +297,7 @@ export default function App() {
     api.logout();
     setUser(null);
     setProfile(null);
-    setCurrentTab('landing');
+    navigatePath('/');
     showToast('Signed out cleanly.');
   };
 
@@ -106,24 +307,146 @@ export default function App() {
     setRefreshKey((k) => k + 1);
     if (isUnsure) {
       showToast('Profile saved. Explore your recommended career matches.');
-      setCurrentTab('discovery');
+      navigatePath('/app/discovery');
     } else {
       showToast('Profile saved and roadmap calibrated.');
-      setCurrentTab('dashboard');
+      navigatePath('/app/dashboard');
     }
   };
 
-  const handleNavigate = (tab) => {
-    setCurrentTab(tab);
-    setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const rawAppTab = PATH_TO_TAB[pathname];
+  const currentTab = rawAppTab || (PUBLIC_PATHS.has(pathname) ? 'landing' : '404');
+  const isKnownPublic = PUBLIC_PATHS.has(pathname);
+  const isAppRoute = Boolean(rawAppTab);
+  const isUnknownRoute = !isKnownPublic && !isAppRoute;
+
+  const renderPublicOrGateView = () => {
+    if (isUnknownRoute) {
+      return (
+        <NotFoundPage
+          user={user}
+          onOpenAuth={handleOpenAuth}
+          onNavigate={handleNavigate}
+          onNavigatePath={navigatePath}
+        />
+      );
+    }
+
+    if (isAppRoute && !user) {
+      return (
+        <div className="min-h-screen bg-[#F8F7F4] text-slate-900 flex flex-col">
+          <Navbar
+            user={user}
+            onOpenAuth={handleOpenAuth}
+            onNavigate={handleNavigate}
+            onNavigatePath={navigatePath}
+          />
+          <main className="flex-1 flex items-center justify-center px-4 py-16">
+            <div className="max-w-md w-full bg-white border border-stone-200 rounded-xl p-8 text-center space-y-5">
+              <div className="w-11 h-11 rounded-full bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center mx-auto">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div className="space-y-1.5">
+                <h1 className="text-xl font-bold text-slate-900">Sign in to open your workspace</h1>
+                <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                  Career discovery, roadmaps, and AI mentor sessions are private to your account. Sign in, register free, or try the live demo workspace.
+                </p>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => handleOpenAuth('login', pathname)}
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition-colors"
+                >
+                  <span>Sign In / Demo</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenAuth('register', pathname)}
+                  className="flex-1 px-4 py-2.5 rounded-lg bg-[#FAF9F6] hover:bg-stone-100 text-slate-800 border border-stone-200 text-xs font-semibold transition-colors"
+                >
+                  Create Free Account
+                </button>
+              </div>
+            </div>
+          </main>
+          <Footer onNavigatePath={navigatePath} />
+        </div>
+      );
+    }
+
+    switch (pathname) {
+      case '/about':
+        return (
+          <AboutPage
+            user={user}
+            onOpenAuth={handleOpenAuth}
+            onNavigate={handleNavigate}
+            onNavigatePath={navigatePath}
+          />
+        );
+      case '/privacy':
+        return (
+          <PrivacyPage
+            user={user}
+            onOpenAuth={handleOpenAuth}
+            onNavigate={handleNavigate}
+            onNavigatePath={navigatePath}
+          />
+        );
+      case '/terms':
+        return (
+          <TermsPage
+            user={user}
+            onOpenAuth={handleOpenAuth}
+            onNavigate={handleNavigate}
+            onNavigatePath={navigatePath}
+          />
+        );
+      case '/ai-disclaimer':
+        return (
+          <AiDisclaimerPage
+            user={user}
+            onOpenAuth={handleOpenAuth}
+            onNavigate={handleNavigate}
+            onNavigatePath={navigatePath}
+          />
+        );
+      case '/faq':
+        return (
+          <FaqPage
+            user={user}
+            onOpenAuth={handleOpenAuth}
+            onNavigate={handleNavigate}
+            onNavigatePath={navigatePath}
+          />
+        );
+      case '/contact':
+        return (
+          <ContactPage
+            user={user}
+            onOpenAuth={handleOpenAuth}
+            onNavigate={handleNavigate}
+            onNavigatePath={navigatePath}
+          />
+        );
+      default:
+        return (
+          <LandingPage
+            user={user}
+            onOpenAuth={handleOpenAuth}
+            onNavigate={handleNavigate}
+            onNavigatePath={navigatePath}
+          />
+        );
+    }
   };
 
-  const isAppView = Boolean(user && currentTab !== 'landing');
+  const showWorkspace = Boolean(user && isAppRoute);
 
   return (
     <div className="min-h-screen bg-[#F8F7F4] text-slate-900 flex flex-col">
-      {/* Subtle Editorial Toast */}
       {toastMessage && (
         <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-medium shadow-lg border border-slate-700 animate-fadeIn">
           {toastMessage}
@@ -145,12 +468,8 @@ export default function App() {
         user={user}
       />
 
-      {!isAppView ? (
-        <LandingPage
-          user={user}
-          onOpenAuth={handleOpenAuth}
-          onNavigate={handleNavigate}
-        />
+      {!showWorkspace ? (
+        renderPublicOrGateView()
       ) : (
         <div className="flex h-screen overflow-hidden bg-[#F8F7F4]">
           {/* Desktop Sidebar */}
@@ -243,16 +562,10 @@ export default function App() {
                 />
               )}
               {currentTab === 'roadmap' && <RoadmapPage />}
-              {currentTab === 'mission' && (
-                <MissionsPage onNavigate={handleNavigate} />
-              )}
+              {currentTab === 'mission' && <MissionsPage onNavigate={handleNavigate} />}
               {currentTab === 'projects' && <ProjectsPage />}
-              {currentTab === 'progress' && (
-                <ProgressPage onNavigate={handleNavigate} />
-              )}
-              {currentTab === 'mentor' && (
-                <MentorPage user={user} isLiveAI={isLiveAI} />
-              )}
+              {currentTab === 'progress' && <ProgressPage onNavigate={handleNavigate} />}
+              {currentTab === 'mentor' && <MentorPage user={user} isLiveAI={isLiveAI} />}
             </main>
           </div>
         </div>

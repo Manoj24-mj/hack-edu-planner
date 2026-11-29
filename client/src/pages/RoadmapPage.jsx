@@ -8,6 +8,7 @@ import {
   SlidersHorizontal
 } from 'lucide-react';
 import { api } from '../api.js';
+import AiDisclaimerNote from '../components/AiDisclaimerNote.jsx';
 
 export default function RoadmapPage() {
   const [roadmap, setRoadmap] = useState(null);
@@ -397,6 +398,7 @@ export default function RoadmapPage() {
           </div>
         </div>
       )}
+      <AiDisclaimerNote contextLabel="Personalized roadmap steps and timelines" />
     </div>
   );
 }

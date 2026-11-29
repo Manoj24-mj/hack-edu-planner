@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Allow: /about
+Allow: /faq
+Allow: /contact
+Allow: /privacy
+Allow: /terms
+Allow: /ai-disclaimer
+Disallow: /app/
+Disallow: /api/
+
+# Replace domain with your production URL after deployment:
+# Sitemap: https://your-pathora-domain.example/sitemap.xml

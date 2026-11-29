@@ -1,0 +1,9 @@
+{
+  "name": "PATHORA — AI Career Navigator",
+  "short_name": "Pathora",
+  "description": "Your potential. A clearer path. Turn skills, coursework, and weekly hours into structured tech career roadmaps.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8F7F4",
+  "theme_color": "#0F172A"
+}

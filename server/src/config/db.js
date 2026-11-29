@@ -1,32 +1,80 @@
-import dotenv from 'dotenv';
-dotenv.config();
+import { MongoClient } from 'mongodb';
+import { ENV } from './env.js';
 
+let client = null;
+let mongoDb = null;
 let isMongoConnected = false;
 
+async function ensureIndexes(db) {
+  await Promise.all([
+    db.collection('users').createIndex({ email: 1 }, { unique: true }),
+    db.collection('users').createIndex({ id: 1 }, { unique: true }),
+    db.collection('profiles').createIndex({ userId: 1 }, { unique: true }),
+    db.collection('roadmaps').createIndex({ userId: 1 }, { unique: true }),
+    db.collection('missions').createIndex({ userId: 1, missionDate: 1 }, { unique: true }),
+    db.collection('savedProjects').createIndex({ userId: 1, id: 1 }, { unique: true }),
+    db.collection('chats').createIndex({ userId: 1, createdAt: 1 }),
+    db.collection('activityLogs').createIndex({ userId: 1, timestamp: -1 }),
+    db.collection('contacts').createIndex({ createdAt: -1 })
+  ]);
+}
+
 export async function connectDB() {
-  const uri = process.env.MONGODB_URI;
-  if (!uri || uri.trim() === '' || uri.includes('<username>')) {
-    console.log('⚡ Pathora AI running in Fast Resilient Local Persistence Engine.');
+  const uri = ENV.MONGODB_URI;
+
+  if (!uri || uri.includes('<username>')) {
+    if (ENV.IS_PRODUCTION && !ENV.ALLOW_EPHEMERAL_DEMO) {
+      console.error(
+        'FATAL: MONGODB_URI is not configured in production. Refusing to start with an ephemeral local filesystem. Set MONGODB_URI (recommended) or explicitly set ALLOW_EPHEMERAL_DEMO=true for stateless evaluation.'
+      );
+      process.exit(1);
+    }
+
+    console.log('Storage Mode: Local FileStore (development/demo persistence)');
     return false;
   }
 
   try {
-    console.log('🔄 Attempting connection to MongoDB Atlas...');
-    const mongooseModule = await import('mongoose').catch(() => null);
-    if (!mongooseModule) {
-      console.log('ℹ️  Mongoose driver optional. Local store active.');
-      return false;
-    }
-    const mongoose = mongooseModule.default || mongooseModule;
-    const conn = await mongoose.connect(uri, { serverSelectionTimeoutMS: 4000 });
+    console.log('Connecting to MongoDB...');
+    client = new MongoClient(uri, {
+      serverSelectionTimeoutMS: 5000,
+      maxPoolSize: 10
+    });
+    await client.connect();
+    const dbName = uri.split('/').pop()?.split('?')[0] || 'pathora';
+    mongoDb = client.db(dbName || 'pathora');
+    await mongoDb.command({ ping: 1 });
+    await ensureIndexes(mongoDb);
     isMongoConnected = true;
-    console.log(`✅ MongoDB Atlas Connected: ${conn.connection.host}`);
+    console.log(`MongoDB connected cleanly (database: ${mongoDb.databaseName})`);
     return true;
   } catch (err) {
-    console.warn(`⚠️  MongoDB connection fallback: ${err.message}`);
-    isMongoConnected = false;
-    return false;
+    console.error(`FATAL: MongoDB connection failed (${err.message}).`);
+    if (client) {
+      try {
+        await client.close();
+      } catch {}
+      client = null;
+    }
+    process.exit(1);
   }
+}
+
+export async function closeDB() {
+  if (client) {
+    try {
+      await client.close();
+      isMongoConnected = false;
+      mongoDb = null;
+      console.log('MongoDB connection closed cleanly.');
+    } catch (err) {
+      console.error('Error closing MongoDB:', err.message);
+    }
+  }
+}
+
+export function getMongoDb() {
+  return mongoDb;
 }
 
 export function getIsMongoConnected() {

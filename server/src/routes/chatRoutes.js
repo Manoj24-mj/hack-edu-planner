@@ -1,52 +1,59 @@
 import express from 'express';
-import { FileStore } from '../config/filestore.js';
+import { Storage } from '../config/storage.js';
 import { authenticateToken } from '../middleware/auth.js';
+import { aiLimiter } from '../middleware/rateLimit.js';
 import { getMentorResponse, getSkillGapAnalysis } from '../services/aiService.js';
+import { clampString } from '../utils/validators.js';
 
 const router = express.Router();
 
 // GET /api/chat/history
-router.get('/history', authenticateToken, (req, res) => {
+router.get('/history', authenticateToken, async (req, res) => {
   try {
-    const chats = FileStore.getChats(req.user.id);
+    const chats = await Storage.getChats(req.user.id);
     res.json({
       success: true,
       messages: chats
     });
-  } catch {
+  } catch (err) {
+    console.error('Get chat history error:', err.message);
     res.status(500).json({ success: false, message: 'Failed to retrieve chat history' });
   }
 });
 
 // POST /api/chat/send
-router.post('/send', authenticateToken, async (req, res) => {
+router.post('/send', authenticateToken, aiLimiter, async (req, res) => {
   try {
-    const { message } = req.body;
-    if (!message || message.trim() === '') {
+    const cleanMessage = clampString(req.body.message, 2000);
+    if (!cleanMessage) {
       return res.status(400).json({ success: false, message: 'Message cannot be empty' });
     }
 
-    const user = FileStore.findUserById(req.user.id);
-    const profile = FileStore.getProfile(req.user.id) || {};
-    const roadmap = FileStore.getRoadmap(req.user.id) || null;
-    const savedProjects = FileStore.getSavedProjects(req.user.id);
-    const previousChats = FileStore.getChats(req.user.id);
-    const currentStreak = FileStore.getStreak(req.user.id);
+    const [user, profileData, roadmap, savedProjects, previousChats, currentStreak] = await Promise.all([
+      Storage.findUserById(req.user.id),
+      Storage.getProfile(req.user.id),
+      Storage.getRoadmap(req.user.id),
+      Storage.getSavedProjects(req.user.id),
+      Storage.getChats(req.user.id),
+      Storage.getStreak(req.user.id)
+    ]);
 
-    const userMsgEntry = FileStore.addChatMessage(req.user.id, {
+    const profile = profileData || {};
+
+    const userMsgEntry = await Storage.addChatMessage(req.user.id, {
       role: 'user',
-      content: message.trim()
+      content: cleanMessage
     });
 
     const targetCareer =
-      profile.targetCareer && profile.targetCareer !== "I'm not sure yet"
+      profile.targetCareer && !profile.isCareerUnsure && profile.targetCareer !== "I'm not sure yet"
         ? profile.targetCareer
         : 'Full Stack Developer';
 
     const skillGap = await getSkillGapAnalysis(targetCareer, profile.skills || []);
 
     const mentorResponse = await getMentorResponse({
-      userMessage: message.trim(),
+      userMessage: cleanMessage,
       chatHistory: previousChats.slice(-8),
       userProfile: {
         name: user?.name || req.user.name || 'Student',
@@ -58,12 +65,12 @@ router.post('/send', authenticateToken, async (req, res) => {
         currentStreak,
         readinessScore: skillGap.readinessScore || 0
       },
-      roadmap,
+      roadmap: roadmap || null,
       skillGap,
       savedProjects
     });
 
-    const assistantMsgEntry = FileStore.addChatMessage(req.user.id, {
+    const assistantMsgEntry = await Storage.addChatMessage(req.user.id, {
       role: 'assistant',
       content: mentorResponse.reply,
       isDemoMode: mentorResponse.isDemoMode,
@@ -76,7 +83,7 @@ router.post('/send', authenticateToken, async (req, res) => {
       assistantMessage: assistantMsgEntry
     });
   } catch (err) {
-    console.error('Chat mentor error:', err);
+    console.error('Chat mentor error:', err.message);
     res.status(500).json({ success: false, message: 'Failed to get mentor response' });
   }
 });

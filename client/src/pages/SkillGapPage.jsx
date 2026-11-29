@@ -7,6 +7,7 @@ import {
   Target
 } from 'lucide-react';
 import { api } from '../api.js';
+import AiDisclaimerNote from '../components/AiDisclaimerNote.jsx';
 
 const ALL_CAREERS = [
   'Full Stack Developer',
@@ -375,6 +376,7 @@ export default function SkillGapPage({ onNavigate, onProfileUpdated }) {
           )}
         </section>
       </div>
+      <AiDisclaimerNote contextLabel="Skill readiness and gap analysis" />
     </div>
   );
 }

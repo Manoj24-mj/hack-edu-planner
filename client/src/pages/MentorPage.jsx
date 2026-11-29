@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api.js';
 import BrandMark from '../components/BrandMark.jsx';
+import AiDisclaimerNote from '../components/AiDisclaimerNote.jsx';
 
 const QUICK_PROMPTS = [
   'What should I learn next based on my gaps?',
@@ -19,28 +20,33 @@ function FormattedText({ text }) {
   const lines = String(text || '').split('\n');
   return (
     <div className="space-y-1.5">
-      {lines.map((line, i) => {
-        if (!line.trim()) return <div key={i} className="h-1" />;
-        const parts = line.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+      {lines.map((rawLine, i) => {
+        if (!rawLine.trim()) return <div key={i} className="h-1" />;
+        const bulletMatch = rawLine.match(/^\s*[-*•]\s+(.*)$/);
+        const line = bulletMatch ? bulletMatch[1] : rawLine;
+        const parts = line.split(/(\*\*[^*]+\*\*|\*(?!\s)[^*]+\*)/g);
         return (
-          <p key={i} className="leading-relaxed">
-            {parts.map((part, pIdx) => {
-              if (part.startsWith('**') && part.endsWith('**')) {
-                return (
-                  <strong key={pIdx} className="font-semibold">
-                    {part.slice(2, -2)}
-                  </strong>
-                );
-              }
-              if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
-                return (
-                  <em key={pIdx} className="italic">
-                    {part.slice(1, -1)}
-                  </em>
-                );
-              }
-              return <span key={pIdx}>{part}</span>;
-            })}
+          <p key={i} className={`leading-relaxed ${bulletMatch ? 'pl-3 flex items-start gap-2' : ''}`}>
+            {bulletMatch && <span className="text-blue-600 font-bold shrink-0">•</span>}
+            <span>
+              {parts.map((part, pIdx) => {
+                if (part.startsWith('**') && part.endsWith('**')) {
+                  return (
+                    <strong key={pIdx} className="font-semibold">
+                      {part.slice(2, -2)}
+                    </strong>
+                  );
+                }
+                if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+                  return (
+                    <em key={pIdx} className="italic">
+                      {part.slice(1, -1)}
+                    </em>
+                  );
+                }
+                return <span key={pIdx}>{part}</span>;
+              })}
+            </span>
           </p>
         );
       })}
@@ -318,6 +324,7 @@ Ask what to learn next, how to close a missing skill gap, or how to adapt your s
           </form>
         </section>
       </div>
+      <AiDisclaimerNote contextLabel="AI Career Mentor replies" />
     </div>
   );
 }

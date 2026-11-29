@@ -1,16 +1,22 @@
 import express from 'express';
-import { FileStore } from '../config/filestore.js';
+import { Storage } from '../config/storage.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { getSkillGapAnalysis } from '../services/aiService.js';
+import {
+  clampString,
+  clampNumber,
+  sanitizeSkillsArray,
+  sanitizeInterestsArray
+} from '../utils/validators.js';
 
 const router = express.Router();
 
 // GET /api/profile
 router.get('/', authenticateToken, async (req, res) => {
   try {
-    const user = FileStore.findUserById(req.user.id);
-    const profile = FileStore.getProfile(req.user.id) || null;
-    const roadmap = FileStore.getRoadmap(req.user.id) || null;
+    const user = await Storage.findUserById(req.user.id);
+    const profile = (await Storage.getProfile(req.user.id)) || null;
+    const roadmap = (await Storage.getRoadmap(req.user.id)) || null;
 
     let readinessScore = 0;
     if (profile && profile.targetCareer && !profile.isCareerUnsure) {
@@ -18,7 +24,7 @@ router.get('/', authenticateToken, async (req, res) => {
       readinessScore = gap.readinessScore || 0;
     }
 
-    const currentStreak = FileStore.getStreak(req.user.id);
+    const currentStreak = await Storage.getStreak(req.user.id);
 
     res.json({
       success: true,
@@ -35,7 +41,7 @@ router.get('/', authenticateToken, async (req, res) => {
       }
     });
   } catch (err) {
-    console.error('Error fetching profile:', err);
+    console.error('Error fetching profile:', err.message);
     res.status(500).json({ success: false, message: 'Server error retrieving profile' });
   }
 });
@@ -43,48 +49,46 @@ router.get('/', authenticateToken, async (req, res) => {
 // POST /api/profile/onboarding
 router.post('/onboarding', authenticateToken, async (req, res) => {
   try {
-    const {
-      name,
+    const name = clampString(req.body.name, 80);
+    const education = clampString(req.body.education, 60) || 'Undergraduate';
+    const degree = clampString(req.body.degree, 80) || 'Bachelor of Technology';
+    const branch = clampString(req.body.branch, 80) || 'Computer Science';
+    const semester = clampString(req.body.semester, 60) || 'Year 2 / Semester 4';
+    const interests = sanitizeInterestsArray(req.body.interests);
+    const skills = sanitizeSkillsArray(req.body.skills);
+    const rawCareer = clampString(req.body.targetCareer, 80);
+    const unsureFlag = Boolean(req.body.isCareerUnsure || rawCareer === "I'm not sure yet");
+    const dailyHours = clampNumber(req.body.dailyHours, 0.5, 12, 2);
+    const weeklyHours = clampNumber(req.body.weeklyHours, 1, 70, 10);
+    const targetTimeline = clampString(req.body.targetTimeline, 30) || '3 months';
+    const experienceLevel = ['Beginner', 'Intermediate', 'Advanced'].includes(req.body.experienceLevel)
+      ? req.body.experienceLevel
+      : 'Beginner';
+
+    let updatedUser = null;
+    if (name) {
+      updatedUser = await Storage.updateUserName(req.user.id, name);
+    }
+
+    const profileData = {
       education,
       degree,
       branch,
       semester,
-      interests = [],
-      skills = [],
-      targetCareer,
-      isCareerUnsure = false,
-      dailyHours = 2,
-      weeklyHours = 10,
-      targetTimeline = '3 months',
-      experienceLevel = 'Beginner'
-    } = req.body;
-
-    let updatedUser = null;
-    if (name && name.trim()) {
-      updatedUser = FileStore.updateUserName(req.user.id, name.trim());
-    }
-
-    const unsureFlag = Boolean(isCareerUnsure || targetCareer === "I'm not sure yet");
-
-    const profileData = {
-      education: education || 'Undergraduate',
-      degree: degree || 'Bachelor of Science / Technology',
-      branch: branch || 'Computer Science',
-      semester: semester || 'Year 2 / Semester 4',
       interests,
       skills,
-      targetCareer: unsureFlag ? "I'm not sure yet" : (targetCareer || 'Full Stack Developer'),
+      targetCareer: unsureFlag ? "I'm not sure yet" : (rawCareer || 'Full Stack Developer'),
       isCareerUnsure: unsureFlag,
-      dailyHours: Number(dailyHours) || 2,
-      weeklyHours: Number(weeklyHours) || 10,
-      targetTimeline: targetTimeline || '3 months',
-      experienceLevel: experienceLevel || 'Beginner'
+      dailyHours,
+      weeklyHours,
+      targetTimeline,
+      experienceLevel
     };
 
-    const saved = FileStore.upsertProfile(req.user.id, profileData);
-    FileStore.clearTodayMission(req.user.id);
+    const saved = await Storage.upsertProfile(req.user.id, profileData);
+    await Storage.clearTodayMission(req.user.id);
 
-    FileStore.logActivity(req.user.id, {
+    await Storage.logActivity(req.user.id, {
       refId: 'onboarding_complete',
       type: 'milestone',
       title: unsureFlag
@@ -100,19 +104,35 @@ router.post('/onboarding', authenticateToken, async (req, res) => {
       user: updatedUser ? { id: updatedUser.id || updatedUser._id, name: updatedUser.name, email: updatedUser.email } : undefined
     });
   } catch (err) {
-    console.error('Error saving onboarding profile:', err);
+    console.error('Error saving onboarding profile:', err.message);
     res.status(500).json({ success: false, message: 'Failed to save onboarding details' });
   }
 });
 
-// PUT /api/profile
+// PUT /api/profile (Explicit field whitelisting)
 router.put('/', authenticateToken, async (req, res) => {
   try {
-    const { name, ...rest } = req.body;
-    if (name && name.trim()) {
-      FileStore.updateUserName(req.user.id, name.trim());
+    const allowedUpdate = {};
+    if (typeof req.body.education === 'string') allowedUpdate.education = clampString(req.body.education, 60);
+    if (typeof req.body.degree === 'string') allowedUpdate.degree = clampString(req.body.degree, 80);
+    if (typeof req.body.branch === 'string') allowedUpdate.branch = clampString(req.body.branch, 80);
+    if (typeof req.body.semester === 'string') allowedUpdate.semester = clampString(req.body.semester, 60);
+    if (Array.isArray(req.body.interests)) allowedUpdate.interests = sanitizeInterestsArray(req.body.interests);
+    if (Array.isArray(req.body.skills)) allowedUpdate.skills = sanitizeSkillsArray(req.body.skills);
+    if (req.body.dailyHours !== undefined) allowedUpdate.dailyHours = clampNumber(req.body.dailyHours, 0.5, 12, 2);
+    if (req.body.weeklyHours !== undefined) allowedUpdate.weeklyHours = clampNumber(req.body.weeklyHours, 1, 70, 10);
+    if (typeof req.body.targetTimeline === 'string') allowedUpdate.targetTimeline = clampString(req.body.targetTimeline, 30);
+    if (typeof req.body.targetCareer === 'string') {
+      const c = clampString(req.body.targetCareer, 80);
+      allowedUpdate.targetCareer = c;
+      allowedUpdate.isCareerUnsure = c === "I'm not sure yet";
     }
-    const updated = FileStore.upsertProfile(req.user.id, rest);
+
+    if (typeof req.body.name === 'string' && req.body.name.trim()) {
+      await Storage.updateUserName(req.user.id, clampString(req.body.name, 80));
+    }
+
+    const updated = await Storage.upsertProfile(req.user.id, allowedUpdate);
     res.json({
       success: true,
       message: 'Profile updated',

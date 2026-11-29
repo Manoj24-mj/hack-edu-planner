@@ -1,14 +1,16 @@
 import express from 'express';
-import { FileStore } from '../config/filestore.js';
+import { Storage } from '../config/storage.js';
 import { authenticateToken } from '../middleware/auth.js';
+import { aiLimiter } from '../middleware/rateLimit.js';
 import { getCareerRecommendations, getSkillGapAnalysis } from '../services/aiService.js';
+import { clampString, sanitizeSkillsArray } from '../utils/validators.js';
 
 const router = express.Router();
 
 // GET /api/career/recommendations
-router.get('/recommendations', authenticateToken, async (req, res) => {
+router.get('/recommendations', authenticateToken, aiLimiter, async (req, res) => {
   try {
-    const profile = FileStore.getProfile(req.user.id) || {
+    const profile = (await Storage.getProfile(req.user.id)) || {
       education: 'Undergraduate',
       degree: 'B.Tech / B.S.',
       branch: 'Computer Science',
@@ -22,17 +24,18 @@ router.get('/recommendations', authenticateToken, async (req, res) => {
       ...result
     });
   } catch (err) {
-    console.error('Career recommendations error:', err);
+    console.error('Career recommendations error:', err.message);
     res.status(500).json({ success: false, message: 'Failed to retrieve career recommendations' });
   }
 });
 
 // POST /api/career/skill-gap
-router.post('/skill-gap', authenticateToken, async (req, res) => {
+router.post('/skill-gap', authenticateToken, aiLimiter, async (req, res) => {
   try {
-    const profile = FileStore.getProfile(req.user.id) || {};
-    const targetCareer = req.body.targetCareer || profile.targetCareer || 'Full Stack Developer';
-    const userSkills = req.body.skills || profile.skills || [];
+    const profile = (await Storage.getProfile(req.user.id)) || {};
+    const requestedCareer = clampString(req.body.targetCareer, 80);
+    const targetCareer = requestedCareer || profile.targetCareer || 'Full Stack Developer';
+    const userSkills = Array.isArray(req.body.skills) ? sanitizeSkillsArray(req.body.skills) : (profile.skills || []);
 
     const analysis = await getSkillGapAnalysis(targetCareer, userSkills);
     res.json({
@@ -40,7 +43,7 @@ router.post('/skill-gap', authenticateToken, async (req, res) => {
       ...analysis
     });
   } catch (err) {
-    console.error('Skill gap analysis error:', err);
+    console.error('Skill gap analysis error:', err.message);
     res.status(500).json({ success: false, message: 'Failed to perform skill gap analysis' });
   }
 });
@@ -48,18 +51,18 @@ router.post('/skill-gap', authenticateToken, async (req, res) => {
 // POST /api/career/select
 router.post('/select', authenticateToken, async (req, res) => {
   try {
-    const { targetCareer } = req.body;
+    const targetCareer = clampString(req.body.targetCareer, 80);
     if (!targetCareer) {
       return res.status(400).json({ success: false, message: 'targetCareer is required' });
     }
 
-    const updated = FileStore.upsertProfile(req.user.id, {
+    const updated = await Storage.upsertProfile(req.user.id, {
       targetCareer,
       isCareerUnsure: false
     });
-    FileStore.clearTodayMission(req.user.id);
+    await Storage.clearTodayMission(req.user.id);
 
-    FileStore.logActivity(req.user.id, {
+    await Storage.logActivity(req.user.id, {
       refId: `career_${targetCareer}`,
       type: 'milestone',
       title: `Selected target career: ${targetCareer}`,
