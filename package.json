@@ -1,0 +1,21 @@
+{
+  "name": "pathora-ai",
+  "version": "1.1.0",
+  "description": "PATHORA — AI Career Navigator. Your potential. A clearer path.",
+  "scripts": {
+    "start": "node server/src/server.js",
+    "dev": "node --watch server/src/server.js",
+    "build": "cd client && npm run build",
+    "postinstall": "cd server && npm install --no-audit --no-fund && cd ../client && npm install --no-audit --no-fund"
+  },
+  "keywords": [
+    "career-navigator",
+    "ai-mentor",
+    "roadmap",
+    "react",
+    "express",
+    "gemini"
+  ],
+  "author": "Pathora Team",
+  "license": "MIT"
+}

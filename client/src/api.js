@@ -1,0 +1,224 @@
+/**
+ * PATHORA — Central API Client
+ */
+
+const API_BASE = '/api';
+
+function getAuthHeaders() {
+  const token = localStorage.getItem('pathora_token');
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {})
+  };
+}
+
+async function request(endpoint, options = {}) {
+  const url = `${API_BASE}${endpoint}`;
+  const headers = getAuthHeaders();
+
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      ...headers,
+      ...(options.headers || {})
+    }
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.message || `Request failed with status ${response.status}`);
+  }
+
+  return data;
+}
+
+export const api = {
+  async getHealth() {
+    return request('/health');
+  },
+
+  // Auth
+  async register(name, email, password) {
+    const res = await request('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ name, email, password })
+    });
+    if (res.token) {
+      localStorage.setItem('pathora_token', res.token);
+      localStorage.setItem('pathora_user', JSON.stringify(res.user));
+    }
+    return res;
+  },
+
+  async login(email, password) {
+    const res = await request('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password })
+    });
+    if (res.token) {
+      localStorage.setItem('pathora_token', res.token);
+      localStorage.setItem('pathora_user', JSON.stringify(res.user));
+    }
+    return res;
+  },
+
+  async demoLogin() {
+    const res = await request('/auth/demo-login', {
+      method: 'POST'
+    });
+    if (res.token) {
+      localStorage.setItem('pathora_token', res.token);
+      localStorage.setItem('pathora_user', JSON.stringify(res.user));
+    }
+    return res;
+  },
+
+  async getMe() {
+    return request('/auth/me');
+  },
+
+  logout() {
+    localStorage.removeItem('pathora_token');
+    localStorage.removeItem('pathora_user');
+  },
+
+  getCurrentUser() {
+    try {
+      const u = localStorage.getItem('pathora_user');
+      return u ? JSON.parse(u) : null;
+    } catch {
+      return null;
+    }
+  },
+
+  setCurrentUser(user) {
+    if (user) {
+      localStorage.setItem('pathora_user', JSON.stringify(user));
+    }
+  },
+
+  // Profile & Onboarding
+  async getProfile() {
+    return request('/profile');
+  },
+
+  async submitOnboarding(profileData) {
+    const res = await request('/profile/onboarding', {
+      method: 'POST',
+      body: JSON.stringify(profileData)
+    });
+    if (res.user) {
+      this.setCurrentUser(res.user);
+    }
+    return res;
+  },
+
+  async updateProfile(profileData) {
+    return request('/profile', {
+      method: 'PUT',
+      body: JSON.stringify(profileData)
+    });
+  },
+
+  // Career Discovery & Skill Gap
+  async getCareerRecommendations() {
+    return request('/career/recommendations');
+  },
+
+  async getSkillGap(targetCareer, skills) {
+    return request('/career/skill-gap', {
+      method: 'POST',
+      body: JSON.stringify({ targetCareer, skills })
+    });
+  },
+
+  async selectTargetCareer(targetCareer) {
+    return request('/career/select', {
+      method: 'POST',
+      body: JSON.stringify({ targetCareer })
+    });
+  },
+
+  // Roadmap
+  async getRoadmap() {
+    return request('/roadmap');
+  },
+
+  async generateRoadmap(options = {}) {
+    return request('/roadmap/generate', {
+      method: 'POST',
+      body: JSON.stringify(options)
+    });
+  },
+
+  async toggleRoadmapTask(taskId) {
+    return request(`/roadmap/task/${taskId}/toggle`, {
+      method: 'POST'
+    });
+  },
+
+  // Today's Mission
+  async getTodayMission() {
+    return request('/mission/today');
+  },
+
+  async generateTodayMission(dailyHours) {
+    return request('/mission/generate', {
+      method: 'POST',
+      body: JSON.stringify({ dailyHours })
+    });
+  },
+
+  async toggleMissionTask(taskId) {
+    return request(`/mission/task/${taskId}/toggle`, {
+      method: 'POST'
+    });
+  },
+
+  // Projects
+  async getProjectRecommendations() {
+    return request('/projects/recommendations');
+  },
+
+  async getSavedProjects() {
+    return request('/projects/saved');
+  },
+
+  async saveProject(project) {
+    return request('/projects/save', {
+      method: 'POST',
+      body: JSON.stringify(project)
+    });
+  },
+
+  async updateProjectStatus(projectId, status) {
+    return request(`/projects/saved/${projectId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status })
+    });
+  },
+
+  async removeSavedProject(projectId) {
+    return request(`/projects/saved/${projectId}`, {
+      method: 'DELETE'
+    });
+  },
+
+  // Progress Summary
+  async getProgressSummary() {
+    return request('/progress/summary');
+  },
+
+  // AI Mentor
+  async getChatHistory() {
+    return request('/chat/history');
+  },
+
+  async sendChatMessage(message) {
+    return request('/chat/send', {
+      method: 'POST',
+      body: JSON.stringify({ message })
+    });
+  }
+};
