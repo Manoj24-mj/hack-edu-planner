@@ -18,5 +18,8 @@
     "gemini"
   ],
   "author": "Pathora Team",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
 }
