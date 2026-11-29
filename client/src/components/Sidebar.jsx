@@ -11,7 +11,8 @@ import {
   LogOut,
   SlidersHorizontal,
   BookOpen,
-  Plug
+  Plug,
+  Settings
 } from 'lucide-react';
 import BrandMark from './BrandMark.jsx';
 
@@ -22,6 +23,7 @@ export default function Sidebar({
   profile,
   onLogout,
   onEditProfile,
+  onOpenAccount,
   isLiveAI = false,
   inDrawer = false
 }) {
@@ -145,6 +147,16 @@ export default function Sidebar({
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
+            {onOpenAccount && (
+              <button
+                type="button"
+                onClick={onOpenAccount}
+                title="Account Settings & Data Privacy"
+                className="p-1.5 text-stone-400 hover:text-slate-900 hover:bg-stone-200/60 rounded-md transition-colors"
+              >
+                <Settings className="w-3.5 h-3.5" />
+              </button>
+            )}
             {onEditProfile && (
               <button
                 type="button"

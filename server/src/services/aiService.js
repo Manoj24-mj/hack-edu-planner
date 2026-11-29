@@ -20,7 +20,8 @@ async function callGemini(prompt, systemInstruction = '', jsonFormat = true) {
   const timeout = setTimeout(() => controller.abort(), 15000);
 
   try {
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
+    const model = ENV.GEMINI_MODEL || 'gemini-3.8-flash';
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
     const body = {
       contents: [

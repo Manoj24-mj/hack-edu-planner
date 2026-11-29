@@ -8,6 +8,7 @@ import Footer from './components/Footer.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import AuthModal from './components/AuthModal.jsx';
 import OnboardingModal from './components/OnboardingModal.jsx';
+import AccountModal from './components/AccountModal.jsx';
 
 import LandingPage from './pages/LandingPage.jsx';
 import AboutPage from './pages/AboutPage.jsx';
@@ -161,6 +162,7 @@ export default function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authInitialMode, setAuthInitialMode] = useState('login');
   const [onboardingModalOpen, setOnboardingModalOpen] = useState(false);
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
   const [isLiveAI, setIsLiveAI] = useState(false);
@@ -316,6 +318,13 @@ export default function App() {
     setProfile(null);
     navigatePath('/');
     showToast('Signed out cleanly.');
+  };
+
+  const handleAccountDeleted = () => {
+    setUser(null);
+    setProfile(null);
+    navigatePath('/');
+    showToast('Your account and all associated personal data have been permanently deleted.');
   };
 
   const handleOnboardingCompleted = (newProfile, updatedUser, isUnsure) => {
@@ -485,6 +494,14 @@ export default function App() {
         user={user}
       />
 
+      <AccountModal
+        isOpen={accountModalOpen}
+        onClose={() => setAccountModalOpen(false)}
+        user={user}
+        profile={profile}
+        onAccountDeleted={handleAccountDeleted}
+      />
+
       {!showWorkspace ? (
         renderPublicOrGateView()
       ) : (
@@ -498,6 +515,7 @@ export default function App() {
               profile={profile}
               onLogout={handleLogout}
               onEditProfile={() => setOnboardingModalOpen(true)}
+              onOpenAccount={() => setAccountModalOpen(true)}
               isLiveAI={isLiveAI}
             />
           </div>
@@ -530,6 +548,10 @@ export default function App() {
                     onEditProfile={() => {
                       setMobileMenuOpen(false);
                       setOnboardingModalOpen(true);
+                    }}
+                    onOpenAccount={() => {
+                      setMobileMenuOpen(false);
+                      setAccountModalOpen(true);
                     }}
                     isLiveAI={isLiveAI}
                     inDrawer={true}

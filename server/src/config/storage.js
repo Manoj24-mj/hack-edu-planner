@@ -58,6 +58,24 @@ export const Storage = {
     return db.collection('users').findOne({ id: userId });
   },
 
+  async deleteAccount(userId) {
+    if (!userId) return false;
+    const db = getMongoDb();
+    if (!db) return FileStore.deleteAccount(userId);
+    await Promise.all([
+      db.collection('users').deleteOne({ id: userId }),
+      db.collection('profiles').deleteMany({ userId }),
+      db.collection('roadmaps').deleteMany({ userId }),
+      db.collection('missions').deleteMany({ userId }),
+      db.collection('savedProjects').deleteMany({ userId }),
+      db.collection('savedResources').deleteMany({ userId }),
+      db.collection('recentResources').deleteMany({ userId }),
+      db.collection('chats').deleteMany({ userId }),
+      db.collection('activityLogs').deleteMany({ userId })
+    ]);
+    return true;
+  },
+
   // Activity Logs & Telemetry
   async logActivity(userId, entry) {
     const db = getMongoDb();

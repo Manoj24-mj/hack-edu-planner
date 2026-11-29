@@ -51,14 +51,19 @@ export async function connectDB() {
     console.log(`MongoDB connected cleanly (database: ${mongoDb.databaseName})`);
     return true;
   } catch (err) {
-    console.error(`FATAL: MongoDB connection failed (${err.message}).`);
+    console.error(`MongoDB connection warning: ${err.message}`);
     if (client) {
       try {
         await client.close();
       } catch {}
       client = null;
     }
-    process.exit(1);
+    if (ENV.IS_PRODUCTION && !ENV.ALLOW_EPHEMERAL_DEMO) {
+      console.error('FATAL: MongoDB is required in production. Exiting process.');
+      process.exit(1);
+    }
+    console.warn('Falling back to Local FileStore for local development/demo.');
+    return false;
   }
 }
 

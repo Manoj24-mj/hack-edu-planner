@@ -83,6 +83,15 @@ export const api = {
     return request('/auth/me');
   },
 
+  async deleteAccount(confirmation = 'DELETE') {
+    const res = await request('/auth/account', {
+      method: 'DELETE',
+      body: JSON.stringify({ confirmation })
+    });
+    this.logout();
+    return res;
+  },
+
   logout() {
     localStorage.removeItem('pathora_token');
     localStorage.removeItem('pathora_user');

@@ -113,6 +113,22 @@ export const FileStore = {
     return user;
   },
 
+  deleteAccount(userId) {
+    if (!userId) return false;
+    const db = readDb();
+    db.users = (db.users || []).filter((u) => u.id !== userId && u._id !== userId);
+    db.profiles = (db.profiles || []).filter((p) => p.userId !== userId);
+    db.roadmaps = (db.roadmaps || []).filter((r) => r.userId !== userId);
+    db.missions = (db.missions || []).filter((m) => m.userId !== userId);
+    db.savedProjects = (db.savedProjects || []).filter((p) => p.userId !== userId);
+    db.savedResources = (db.savedResources || []).filter((r) => r.userId !== userId);
+    db.recentResources = (db.recentResources || []).filter((r) => r.userId !== userId);
+    db.chats = (db.chats || []).filter((c) => c.userId !== userId);
+    db.activityLogs = (db.activityLogs || []).filter((a) => a.userId !== userId);
+    writeDb(db);
+    return true;
+  },
+
   // Activity Log operations (Real telemetry)
   logActivity(userId, entry) {
     const db = readDb();

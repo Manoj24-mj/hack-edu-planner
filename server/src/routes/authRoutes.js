@@ -194,4 +194,37 @@ router.get('/me', authenticateToken, async (req, res) => {
   }
 });
 
+// DELETE /api/auth/account (Secure, authenticated, confirmation-enforced account deletion)
+router.delete('/account', authenticateToken, async (req, res) => {
+  try {
+    const confirmation = req.body?.confirmation;
+    if (confirmation !== 'DELETE') {
+      return res.status(400).json({
+        success: false,
+        message: 'Explicit confirmation required. Please provide {"confirmation": "DELETE"} to permanently delete your account.'
+      });
+    }
+
+    const userId = req.user.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'Authentication session invalid.' });
+    }
+
+    const user = await Storage.findUserById(userId);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User account not found.' });
+    }
+
+    await Storage.deleteAccount(userId);
+
+    res.json({
+      success: true,
+      message: 'Account and all associated personal data permanently deleted.'
+    });
+  } catch (err) {
+    console.error('Account deletion error:', err.message);
+    res.status(500).json({ success: false, message: 'Error deleting account data' });
+  }
+});
+
 export default router;

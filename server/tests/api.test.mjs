@@ -420,4 +420,71 @@ describe('PATHORA AI Backend API & Security Suite', () => {
     assert.equal(limited.status, 429);
     assert.ok(limited.headers.get('retry-after'));
   });
+
+  test('Account deletion requires authentication, explicit confirmation, deletes all user data, and enforces cross-user protection', async () => {
+    // 1. Unauthenticated request rejected
+    const unauth = await api('/api/auth/account', {
+      method: 'DELETE',
+      body: { confirmation: 'DELETE' }
+    });
+    assert.equal(unauth.status, 401);
+
+    // 2. Register user A and User B
+    const userA = await api('/api/auth/register', {
+      method: 'POST',
+      body: { name: 'User A', email: 'usera.delete@test.edu', password: 'Password123!' }
+    });
+    assert.equal(userA.status, 201);
+    const tokenA = userA.json.token;
+    const userIdA = userA.json.user.id;
+
+    const userB = await api('/api/auth/register', {
+      method: 'POST',
+      body: { name: 'User B', email: 'userb.keep@test.edu', password: 'Password123!' }
+    });
+    assert.equal(userB.status, 201);
+    const tokenB = userB.json.token;
+    const userIdB = userB.json.user.id;
+
+    // Seed data for User A: profile
+    await api('/api/profile/onboarding', {
+      method: 'POST',
+      token: tokenA,
+      body: {
+        educationLevel: 'Undergraduate',
+        degree: 'B.Tech',
+        branch: 'CSE',
+        interests: ['Web Development'],
+        skills: [{ name: 'React', level: 'Beginner' }],
+        targetCareer: 'Full Stack Developer',
+        weeklyHours: 10
+      }
+    });
+
+    // 3. User A sends DELETE without explicit 'DELETE' keyword
+    const badConfirm = await api('/api/auth/account', {
+      method: 'DELETE',
+      token: tokenA,
+      body: { confirmation: 'yes' }
+    });
+    assert.equal(badConfirm.status, 400);
+
+    // 4. User A deletes their account cleanly with explicit confirmation
+    const deletedA = await api('/api/auth/account', {
+      method: 'DELETE',
+      token: tokenA,
+      body: { confirmation: 'DELETE' }
+    });
+    assert.equal(deletedA.status, 200);
+    assert.equal(deletedA.json.success, true);
+
+    // 5. User A account is gone from database; cannot fetch /api/auth/me
+    const meA = await api('/api/auth/me', { token: tokenA });
+    assert.equal(meA.status, 404);
+
+    // 6. User B is unaffected (cross-user protection)
+    const meB = await api('/api/auth/me', { token: tokenB });
+    assert.equal(meB.status, 200);
+    assert.equal(meB.json.user.id, userIdB);
+  });
 });

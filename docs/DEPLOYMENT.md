@@ -64,3 +64,9 @@ docker run -d -p 5000:5000 \
   -e CLIENT_URL="https://your-domain.com" \
   pathora-ai
 ```
+
+## Rate Limiting & Multi-Instance Scaling Notes
+
+- **Current Implementation:** PATHORA ships with an in-memory sliding-window rate limiter (`server/src/middleware/rateLimit.js`) covering auth, chat, contact, discovery, and general API endpoints.
+- **Single-Instance Suitability:** Perfect for single-container / single-node deployments (Render standard web service, single Docker container, VPS). Zero external cache dependency required.
+- **Horizontal Scaling Recommendation:** If you scale to multiple concurrent server instances (e.g. Render auto-scaling, Kubernetes replica sets), rate limiter state is per-instance in-memory. For shared distributed throttling across clustered nodes, integrate a shared Redis store (e.g. `rate-limit-redis`) with `REDIS_URL`. For hackathons and initial production launches, the single-instance in-memory limiter is lightweight and fully sufficient.

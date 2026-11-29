@@ -83,7 +83,7 @@ export function createApp() {
       environment: ENV.NODE_ENV,
       storageMode: mongoReady ? 'mongodb' : 'filestore',
       isLiveAI: isLiveAIConfigured(),
-      aiMode: isLiveAIConfigured() ? 'Gemini 2.0 Flash' : 'Adaptive Demo Engine',
+      aiMode: isLiveAIConfigured() ? (ENV.GEMINI_MODEL || 'Google Gemini AI') : 'Adaptive Demo Engine',
       timestamp: new Date().toISOString()
     });
   });
