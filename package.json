@@ -7,7 +7,7 @@
     "dev": "node --watch server/src/server.js",
     "build": "cd client && npm run build",
     "test": "cd server && npm test",
-    "postinstall": "cd server && npm install --no-audit --no-fund && cd ../client && npm install --no-audit --no-fund"
+    "postinstall": "cd server && npm install --no-audit --no-fund && cd ../client && npm install --include=dev --no-audit --no-fund"
   },
   "keywords": [
     "career-navigator",
@@ -19,7 +19,8 @@
   ],
   "author": "Pathora Team",
   "license": "MIT",
-  "devDependencies": {
+  "dependencies": {
     "esbuild": "^0.28.2"
-  }
+  },
+  "devDependencies": {}
 }
